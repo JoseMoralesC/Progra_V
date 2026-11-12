@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, Navigate, Outlet, Route, Routes, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import MainLayout from '../layouts/MainLayout'
 import StudentLayout from '../layouts/StudentLayout'
 import Login from '../pages/Login/Login'
@@ -14,7 +14,8 @@ import Expediente from '../pages/Estudiante/Expediente'
 import Prematricula from '../pages/Estudiante/Prematricula'
 import Perfil from '../pages/Perfil/Perfil'
 import { useAuth } from '../context/AuthContext'
-import { crearClienteAutenticado, obtenerMenu } from '../services/api'
+import { useNotifications } from '../context/NotificationContext'
+import { crearClienteAutenticado, obtenerMenu, registrarEventoInterfaz } from '../services/api'
 import { esEstudiante } from '../navigation/studentNavigation'
 import { Notas } from '../../../web/jose/src/Notas.jsx'
 import { Modulos } from '../../../web/ramses/src/Modulos.jsx'
@@ -39,6 +40,90 @@ const adminMenu = [
     { idModulo: 'ADM17', label: 'Notas', path: '/notas', icon: '▤' }
 ]
 
+const rutasCriticas = new Set([
+    '/inicio', '/instituciones', '/parametros', '/roles', '/usuarios', '/modulos',
+    '/carreras', '/cursos', '/profesores', '/periodos', '/notificaciones', '/notas',
+    '/estudiante', '/estudiante/expediente', '/estudiante/prematricula', '/estudiante/perfil', '/perfil'
+])
+
+function AuditoriaInterfaz() {
+    const { session, authorizedFetch } = useAuth()
+    const { notifications } = useNotifications()
+    const location = useLocation()
+    const ultimaRuta = useRef('')
+    const erroresRegistrados = useRef(new Set())
+    const alertasRegistradas = useRef(new WeakSet())
+    const ultimoErrorUi = useRef({ ruta: '', momento: 0 })
+
+    const registrarErrorUi = useCallback(ruta => {
+        const momento = Date.now()
+        if (ultimoErrorUi.current.ruta === ruta && momento - ultimoErrorUi.current.momento < 1200) return
+        ultimoErrorUi.current = { ruta, momento }
+        authorizedFetch(token => registrarEventoInterfaz('error-ui', ruta, token)).catch(() => {
+            // El texto del error no se envía ni se crea un aviso recursivo por fallar Bitácora.
+        })
+    }, [authorizedFetch])
+
+    useEffect(() => {
+        if (session?.user) return
+        ultimaRuta.current = ''
+        erroresRegistrados.current.clear()
+        alertasRegistradas.current = new WeakSet()
+        ultimoErrorUi.current = { ruta: '', momento: 0 }
+    }, [session?.user])
+
+    useEffect(() => {
+        const ruta = location.pathname
+        if (!session?.user || !rutasCriticas.has(ruta) || ruta === '/inicio' || ultimaRuta.current === ruta) return
+        ultimaRuta.current = ruta
+        authorizedFetch(token => registrarEventoInterfaz('navegacion', ruta, token)).catch(() => {
+            // La falta de Bitácora no debe generar bucles ni alterar la navegación original.
+        })
+    }, [authorizedFetch, location.pathname, session?.user])
+
+    useEffect(() => {
+        if (!session?.user || !rutasCriticas.has(location.pathname)) return
+        for (const notification of notifications) {
+            if (notification.type !== 'error' || erroresRegistrados.current.has(notification.id)) continue
+            erroresRegistrados.current.add(notification.id)
+            if (erroresRegistrados.current.size > 200) {
+                const masAntiguo = erroresRegistrados.current.values().next().value
+                erroresRegistrados.current.delete(masAntiguo)
+            }
+            registrarErrorUi(location.pathname)
+        }
+    }, [location.pathname, notifications, registrarErrorUi, session?.user])
+
+    useEffect(() => {
+        if (!session?.user || !rutasCriticas.has(location.pathname)) return undefined
+        const registrarAlerta = elemento => {
+            if (!(elemento instanceof HTMLElement) || elemento.getAttribute('role') !== 'alert' ||
+                !elemento.textContent?.trim() || alertasRegistradas.current.has(elemento)) return
+            alertasRegistradas.current.add(elemento)
+            registrarErrorUi(location.pathname)
+        }
+        const revisarNodo = nodo => {
+            if (!(nodo instanceof HTMLElement)) return
+            registrarAlerta(nodo)
+            nodo.querySelectorAll('[role="alert"]').forEach(registrarAlerta)
+        }
+        const observer = new MutationObserver(registros => {
+            for (const registro of registros) {
+                if (registro.type === 'characterData') {
+                    revisarNodo(registro.target.parentElement)
+                    continue
+                }
+                registro.addedNodes.forEach(revisarNodo)
+            }
+        })
+        observer.observe(document.body, { childList: true, characterData: true, subtree: true })
+        revisarNodo(document.body)
+        return () => observer.disconnect()
+    }, [location.pathname, registrarErrorUi, session?.user])
+
+    return null
+}
+
 function roleOf(user) {
     return String(user?.nombreRol || user?.idRol || '').trim().toLocaleUpperCase('es')
 }
@@ -51,17 +136,23 @@ function AdminPage({ title, children, modulo, perfil }) {
     const cliente = useMemo(() => crearClienteAutenticado(authorizedFetch), [authorizedFetch])
     const user = session?.user || {}
     const role = roleOf(user)
+    const actualizarMenu = useCallback(async () => {
+        const menu = await authorizedFetch(token => obtenerMenu(token))
+        if (!Array.isArray(menu)) throw new Error('No se pudieron comprobar los permisos.')
+        const activos = menu.filter(item => item?.activo !== false)
+        setModulos(activos)
+        setErrorMenu('')
+        return activos
+    }, [authorizedFetch])
     useEffect(() => {
         let vigente = true
-        authorizedFetch(token => obtenerMenu(token))
+        actualizarMenu()
             .then(menu => { if (vigente && Array.isArray(menu)) {
-                const activos = menu.filter(item => item?.activo !== false)
-                setModulos(actuales => JSON.stringify(actuales) === JSON.stringify(activos) ? actuales : activos)
-                setErrorMenu('')
+                setModulos(actuales => JSON.stringify(actuales) === JSON.stringify(menu) ? actuales : menu)
             } })
             .catch(error => { if (vigente) { setModulos([]); setErrorMenu(error.message) } })
         return () => { vigente = false }
-    }, [authorizedFetch])
+    }, [actualizarMenu])
     const dashboardUser = useMemo(() => ({
         ...user,
         usuarioID: user.usuarioID || user.email || session?.email || '',
@@ -91,10 +182,10 @@ function AdminPage({ title, children, modulo, perfil }) {
         >
             {errorMenu ? <section className="panel" role="alert"><h2>No se pudieron comprobar los permisos</h2><p>{errorMenu}</p><Link to="/inicio">Volver al inicio</Link></section>
                 : modulo && (role !== perfil || !modulos.some(m => m.idModulo === modulo))
-                    ? <section className="panel"><h2>Acceso restringido</h2><p>No tienes permiso para esta pantalla.</p><Link to="/inicio">Volver al inicio</Link></section>
+                    ? <section className="panel" role="alert"><h2>Acceso restringido</h2><p>No tienes permiso para esta pantalla.</p><Link to="/inicio">Volver al inicio</Link></section>
                     : <>{modulo && <Link to="/inicio">Volver al inicio</Link>}
                         <div className={modulo === 'ADM17' ? 'notas-integradas' : modulo ? 'ramses-integradas' : undefined}>
-                            {children({ cliente, usuario: dashboardUser })}
+                            {children({ cliente, usuario: dashboardUser, actualizarMenu })}
                         </div></>}
         </MainLayout>
     )
@@ -119,6 +210,8 @@ export default function AppRoutes() {
     const home = esEstudiante(session?.user) ? '/estudiante' : '/inicio'
 
     return (
+        <>
+        <AuditoriaInterfaz />
         <Routes>
             <Route path="/" element={<Navigate to={home} replace />} />
             <Route path="/login" element={<Login />} />
@@ -133,10 +226,10 @@ export default function AppRoutes() {
 
                 <Route element={<AdminRoleGate />}>
                     <Route path="/inicio" element={<DashboardRoute />} />
-                    <Route path="/instituciones" element={<AdminPage title="Instituciones">{({ cliente }) => <Instituciones cliente={cliente} />}</AdminPage>} />
-                    <Route path="/parametros" element={<AdminPage title="Parámetros">{({ cliente }) => <Parametros cliente={cliente} />}</AdminPage>} />
-                    <Route path="/roles" element={<AdminPage title="Roles y permisos">{({ cliente }) => <Roles cliente={cliente} />}</AdminPage>} />
-                    <Route path="/usuarios" element={<AdminPage title="Usuarios">{({ cliente }) => <Usuarios cliente={cliente} />}</AdminPage>} />
+                    <Route path="/instituciones" element={<AdminPage title="Instituciones" modulo="ADM8" perfil="ADMINISTRADOR">{({ cliente }) => <Instituciones cliente={cliente} />}</AdminPage>} />
+                    <Route path="/parametros" element={<AdminPage title="Parámetros" modulo="ADM6" perfil="ADMINISTRADOR">{({ cliente }) => <Parametros cliente={cliente} />}</AdminPage>} />
+                    <Route path="/roles" element={<AdminPage title="Roles y permisos" modulo="ADM5" perfil="ADMINISTRADOR">{({ cliente, actualizarMenu }) => <Roles cliente={cliente} onPermisosActualizados={actualizarMenu} />}</AdminPage>} />
+                    <Route path="/usuarios" element={<AdminPage title="Usuarios" modulo="ADM4" perfil="ADMINISTRADOR">{({ cliente }) => <Usuarios cliente={cliente} />}</AdminPage>} />
                     <Route path="/notas" element={<AdminPage title="Notas" modulo="ADM17" perfil="PROFESOR">{({ cliente }) => <Notas cliente={cliente} />}</AdminPage>} />
                     <Route path="/perfil" element={<AdminPage title="Perfil">{() => <Perfil />}</AdminPage>} />
                     <Route path="/modulos" element={<AdminPage title="Módulos" modulo="ADM7" perfil="ADMINISTRADOR">{({ cliente }) => <Modulos cliente={cliente} />}</AdminPage>} />
@@ -150,5 +243,6 @@ export default function AppRoutes() {
 
             <Route path="*" element={<Navigate to={home} replace />} />
         </Routes>
+        </>
     )
 }
