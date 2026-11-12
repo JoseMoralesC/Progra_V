@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { ConfirmarEliminacion } from '../../components/ConfirmarEliminacion'
+import { RowActionsMenu } from '../../components/RowActionsMenu'
 import { institucionesApi, validarNombre } from './instituciones-api'
 import './instituciones.css'
 
@@ -41,20 +42,20 @@ export function Instituciones({ cliente }) {
     }, [api, tamano])
 
     useEffect(() => {
-        let vigente = true
+        const control = new AbortController()
         const consulta = ++consultaActual.current
         api.listar('').then(datos => {
-            if (!vigente || consulta !== consultaActual.current) return
+            if (control.signal.aborted || consulta !== consultaActual.current) return
             if (!Array.isArray(datos)) throw new Error('No se pudo leer la lista de instituciones.')
             setInstituciones(datos)
             setEstado(datos.length ? '' : 'No hay instituciones para mostrar.')
         }).catch(e => {
-            if (!vigente || consulta !== consultaActual.current) return
+            if (control.signal.aborted || consulta !== consultaActual.current) return
             setEstado('')
             setError(e.message)
         })
         api.tamanoPagina().then(setTamano)
-        return () => { vigente = false }
+        return () => control.abort()
     }, [api])
 
     const totalPaginas = Math.max(1, Math.ceil(instituciones.length / tamano))
@@ -128,10 +129,10 @@ export function Instituciones({ cliente }) {
                     <thead><tr><th>Nombre</th><th>Acciones</th></tr></thead>
                     <tbody>{visibles.map(item => <tr key={item.id}>
                         <td>{item.nombre}</td>
-                        <td><div className="instituciones-acciones">
-                            <button type="button" className="btn btn-soft" onClick={() => abrir(item)}>Editar</button>
-                            <button type="button" className="btn btn-danger" onClick={() => setPendiente(item)}>Eliminar</button>
-                        </div></td>
+                        <td><RowActionsMenu rowLabel={item.nombre} actions={[
+                            { label: 'Editar', onSelect: () => abrir(item) },
+                            { label: 'Eliminar', danger: true, onSelect: () => setPendiente(item) }
+                        ]} /></td>
                     </tr>)}</tbody>
                 </table>
             </div>}
