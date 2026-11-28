@@ -30,6 +30,23 @@ public class AccesoNotas {
         return sesion;
     }
 
+    public SesionActual estudiante() {
+        Object identidad = request.getAttribute(AutorizacionInterceptor.SESSION_ATTRIBUTE);
+        if (!(identidad instanceof SesionActual sesion) || !"ESTUDIANTE".equals(sesion.rol())
+                || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
+            throw denegado();
+        }
+        return sesion;
+    }
+
+    public void matriculaPropia(Integer cursoId, Integer grupoId) {
+        SesionActual sesion = estudiante();
+        Matricula matricula = matriculas.findFirstByIdentificacionEstudianteAndCursoIdAndGrupoIdAndEstado(
+                sesion.identificacion().trim(), cursoId, grupoId, Matricula.ACTIVA).orElseThrow(AccesoNotas::denegado);
+        Grupo grupo = grupos.findById(grupoId).orElseThrow(AccesoNotas::denegado);
+        if (!grupo.getCursoId().equals(matricula.getCursoId())) throw denegado();
+    }
+
     public Grupo grupo(Integer grupoId) {
         SesionActual sesion = profesor();
         Grupo grupo = grupos.findById(grupoId).orElseThrow(AccesoNotas::denegado);
