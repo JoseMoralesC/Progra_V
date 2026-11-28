@@ -93,7 +93,14 @@ public class MatriculaService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La operación requiere el rol ESTUDIANTE");
         }
         return matriculas.findByIdentificacionEstudianteAndEstadoOrderByPeriodoIdDescFechaMatriculaDesc(
-                sesion.identificacion().trim(), Matricula.ACTIVA).stream().map(MatriculaResponse::desde).toList();
+                sesion.identificacion().trim(), Matricula.ACTIVA).stream().map(matricula -> {
+            var curso = datos.buscar("Curso", "Curso", "CursoId", matricula.getCursoId()).orElse(java.util.Map.of());
+            var grupo = datos.buscar("Grupo", "Grupo", "GrupoId", matricula.getGrupoId()).orElse(java.util.Map.of());
+            String nombre = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(curso, "Nombre");
+            Integer numero = grupo.get("NumeroGrupo") instanceof Number n ? n.intValue() : null;
+            String horario = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(grupo, "Horario");
+            return MatriculaResponse.desde(matricula, nombre, numero, horario);
+        }).toList();
     }
 
     private Matricula buscarO404(Integer id) {
