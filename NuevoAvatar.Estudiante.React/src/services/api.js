@@ -229,3 +229,9 @@ export function obtenerNotasPropias(cursoId, grupoId, accessToken) {
         headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
     })
 }
+
+export function obtenerHistorialPropio(accessToken) {
+    return request('/gateway/mat', '/historialacademico/propio', {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}

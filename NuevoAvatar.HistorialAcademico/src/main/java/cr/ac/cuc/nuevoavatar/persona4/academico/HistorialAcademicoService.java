@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import cr.ac.cuc.nuevoavatar.persona4.seguridad.BitacoraService;
+import cr.ac.cuc.nuevoavatar.persona4.seguridad.SeguridadClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,12 +17,24 @@ public class HistorialAcademicoService {
     private final HistorialAcademicoRepository repositorio;
     private final MatriculaNotasClient notas;
     private final BitacoraService bitacora;
+    private final SeguridadClient seguridad;
 
     public HistorialAcademicoService(HistorialAcademicoRepository repositorio,
-            MatriculaNotasClient notas, BitacoraService bitacora) {
+            MatriculaNotasClient notas, BitacoraService bitacora, SeguridadClient seguridad) {
         this.repositorio = repositorio;
         this.notas = notas;
         this.bitacora = bitacora;
+        this.seguridad = seguridad;
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistorialAcademicoResponse> propio(String token, String usuario) {
+        var sesion = seguridad.obtenerSesion(token);
+        if (!sesion.usuarioID().equalsIgnoreCase(usuario) || !"ESTUDIANTE".equalsIgnoreCase(sesion.rol())
+                || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La operación requiere el rol ESTUDIANTE");
+        }
+        return obtener(sesion.tipoIdentificacion(), sesion.identificacion(), token, usuario);
     }
 
     @Transactional(readOnly = true)

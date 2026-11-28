@@ -16,6 +16,7 @@ import Expediente from '../pages/Estudiante/Expediente'
 import Prematricula from '../pages/Estudiante/Prematricula'
 import CursosEstudiante from '../pages/Estudiante/Cursos'
 import NotasEstudiante from '../pages/Estudiante/Notas'
+import Historial from '../pages/Estudiante/Historial'
 import Perfil from '../pages/Perfil/Perfil'
 import { useAuth } from '../context/AuthContext'
 import { useNotifications } from '../context/NotificationContext'
@@ -308,6 +309,7 @@ export default function AppRoutes() {
                     <Route path="prematricula" element={<Prematricula />} />
                     <Route path="cursos" element={<CursosEstudiante />} />
                     <Route path="notas" element={<NotasEstudiante />} />
+                    <Route path="historial" element={<Historial />} />
                     <Route path="perfil" element={<Perfil />} />
                 </Route>
 
