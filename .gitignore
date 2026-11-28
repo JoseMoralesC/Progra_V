@@ -52,6 +52,27 @@ htmlcov/
 test-output/
 tests-output/
 
+# Automated test sources and personal test fixtures
+**/tests/
+**/test/
+**/*Tests/
+**/*Test/
+**/*_test.*
+**/*-test.*
+
+# AI-generated and assistant work products
+.codex/
+.ai/
+ai/
+ia/
+**/ai/
+**/ia/
+**/*ai-generated*/
+**/*ia-generada*/
+**/generated/
+**/artifacts/
+**/prompts/
+
 # IDE files
 **/.vscode/
 !/.vscode/
