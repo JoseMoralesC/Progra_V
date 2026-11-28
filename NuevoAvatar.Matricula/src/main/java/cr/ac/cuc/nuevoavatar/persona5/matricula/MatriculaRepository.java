@@ -13,6 +13,11 @@ public interface MatriculaRepository extends JpaRepository<Matricula, Integer> {
         String estado
     );
 
+    List<Matricula> findByIdentificacionEstudianteAndEstadoOrderByPeriodoIdDescFechaMatriculaDesc(
+        String identificacionEstudiante,
+        String estado
+    );
+
     boolean existsByIdentificacionEstudianteAndCursoIdAndGrupoIdAndPeriodoIdAndEstado(
         String identificacionEstudiante,
         Integer cursoId,
