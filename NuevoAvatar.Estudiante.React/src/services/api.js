@@ -224,3 +224,9 @@ export function cancelarPrematriculaPropia(id, accessToken) {
         headers: { Authorization: `Bearer ${accessToken}` }
     })
 }
+
+export function obtenerMatriculasPropias(accessToken) {
+    return request('/gateway/mat', '/matricula/propia', {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}
