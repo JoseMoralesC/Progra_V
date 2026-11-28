@@ -230,3 +230,9 @@ export function obtenerMatriculasPropias(accessToken) {
         headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
     })
 }
+
+export function obtenerNotasPropias(cursoId, grupoId, accessToken) {
+    return request('/gateway/mat', `/obtenernotas/propias?cursoId=${encodeURIComponent(cursoId)}&grupoId=${encodeURIComponent(grupoId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}

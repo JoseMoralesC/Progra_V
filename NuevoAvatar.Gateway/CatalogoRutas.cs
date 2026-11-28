@@ -98,6 +98,7 @@ public static class CatalogoRutas
             ("obtenerdesglose", ["GET"]), ("obtenernotas", ["GET"]), ("obtenernotasgrupo", ["GET"]),
             ("profesor/grupos", ["GET"]) })
             rutas.Add(new($"/gateway/mat/{path}", $"/{path}", "Notas", 8092, verbos, Profesor));
+        rutas.Add(new("/gateway/mat/obtenernotas/propias", "/obtenernotas/propias", "Notas", 8092, ["GET"], Todos, false, false));
         return rutas;
     }
 }
