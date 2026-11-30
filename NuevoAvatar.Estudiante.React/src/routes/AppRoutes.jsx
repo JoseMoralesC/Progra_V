@@ -17,6 +17,7 @@ import Prematricula from '../pages/Estudiante/Prematricula'
 import CursosEstudiante from '../pages/Estudiante/Cursos'
 import NotasEstudiante from '../pages/Estudiante/Notas'
 import Historial from '../pages/Estudiante/Historial'
+import { ListadoEstudiantes } from '../pages/Reportes/ListadoEstudiantes.jsx'
 import { HistorialAdministrativo } from '../pages/Reportes/HistorialAdministrativo.jsx'
 import Perfil from '../pages/Perfil/Perfil'
 import { useAuth } from '../context/AuthContext'
@@ -45,6 +46,7 @@ const adminMenu = [
     { idModulo: 'ADM11', label: 'Profesores', path: '/profesores', icon: '♙' },
     { idModulo: 'ADM12', label: 'Periodos', path: '/periodos', icon: '▤' },
     { idModulo: 'ADM22', label: 'Notificaciones', path: '/notificaciones', icon: '▤' },
+    { idModulo: 'ADM19', label: 'Listados de estudiantes', path: '/listados-estudiantes', icon: '▤' },
     { idModulo: 'ADM18', label: 'Historial académico', path: '/historial-academico', icon: '▤' },
     { idModulo: 'ADM17', label: 'Notas', path: '/notas', icon: '▤' }
 ]
@@ -328,6 +330,10 @@ export default function AppRoutes() {
                     <Route path="/roles" element={<AdminPage title="Roles y permisos" modulo="ADM5" perfil="ADMINISTRADOR">{({ cliente, actualizarMenu }) => <Roles cliente={cliente} onPermisosActualizados={actualizarMenu} />}</AdminPage>} />
                     <Route path="/usuarios" element={<AdminPage title="Usuarios" modulo="ADM4" perfil="ADMINISTRADOR">{({ cliente }) => <Usuarios cliente={cliente} />}</AdminPage>} />
                     <Route path="/expedientes" element={<AdminPage title="Expedientes" modulo="ADM16" perfil="ADMINISTRADOR">{({ cliente }) => <Expedientes cliente={cliente} />}</AdminPage>} />
+                    <Route path="/listados-estudiantes" element={<AdminPage title="Listados de estudiantes" modulo="ADM19">
+                        {({ cliente }) => <ListadoEstudiantes cliente={cliente} auditarExportacion={formato =>
+                            cliente.request('/gateway/auditoria/reportes/listado/' + formato, { method: 'POST' })} />}
+                    </AdminPage>} />
                     <Route path="/historial-academico" element={<AdminPage title="Historial académico" modulo="ADM18">
                         {({ cliente }) => <HistorialAdministrativo cliente={cliente} auditarExportacion={formato =>
                             cliente.request('/gateway/auditoria/reportes/historial/' + formato, { method: 'POST' })} />}

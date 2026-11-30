@@ -52,6 +52,9 @@ public static class GatewayApplication
         app.MapPost("/gateway/auditoria/reportes/historial/{formato}",
             (HttpContext context, string formato) => AuditoriaInterfaz.RegistrarExportacion(context, "ADM18", formato))
             .WithMetadata(new AccesoGateway(["ADMINISTRADOR", "PROFESOR"], "ADM18"));
+        app.MapPost("/gateway/auditoria/reportes/listado/{formato}",
+            (HttpContext context, string formato) => AuditoriaInterfaz.RegistrarExportacion(context, "ADM19", formato))
+            .WithMetadata(new AccesoGateway(["ADMINISTRADOR"], "ADM19"));
         app.MapGet("/gateway/menu", async (HttpContext context, IHttpClientFactory clientes) => {
             context.Response.Headers.CacheControl = "no-store";
             if (context.Request.Query["vista"] == "dashboard")
