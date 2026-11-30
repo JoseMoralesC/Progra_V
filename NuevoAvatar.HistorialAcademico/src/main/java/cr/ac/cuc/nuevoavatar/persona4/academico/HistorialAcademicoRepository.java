@@ -8,8 +8,9 @@ public class HistorialAcademicoRepository {
     private final DatosRemotos datos;
     public HistorialAcademicoRepository(DatosRemotos datos){this.datos=datos;}
     public boolean existeEstudiante(String tipo,String id){return !datos.listar("Expediente","Estudiante",Map.of("Identificacion",id,"TipoIdentificacion",tipo)).isEmpty();}
-    public List<Intento> obtenerIntentos(String id){
+    public List<Intento> obtenerIntentos(String id, Integer profesorId){
         return datos.listar("Matricula","Matricula",Map.of("IdentificacionEstudiante",id,"Estado","ACTIVA")).stream()
+            .filter(m -> profesorId == null || perteneceAlProfesor(entero(m,"GrupoId"),profesorId))
             .sorted(Comparator.comparingInt((Map<String,Object> r)->entero(r,"PeriodoId")).thenComparingInt(r->entero(r,"MatriculaId")))
             .map(m->{int curso=entero(m,"CursoId");
                 var c=datos.buscar("Curso","Curso","CursoId",curso).orElseThrow(()->new IllegalStateException("Curso no encontrado"));
@@ -18,6 +19,11 @@ public class HistorialAcademicoRepository {
                 return new Intento(entero(m,"MatriculaId"),curso,entero(m,"GrupoId"),periodoId,
                         periodo.map(p -> entero(p,"Anio")).orElse(null),
                         periodo.map(p -> entero(p,"NumeroPeriodo")).orElse(null),texto(c,"Nombre"));}).toList();
+    }
+    private boolean perteneceAlProfesor(int grupoId, int profesorId) {
+        return datos.buscar("Grupo","Grupo","GrupoId",grupoId)
+                .map(grupo -> entero(grupo,"ProfesorId") == profesorId)
+                .orElse(false);
     }
     public record Intento(Integer matriculaId,Integer cursoId,Integer grupoId,Integer periodoId,Integer anio,Integer numeroPeriodo,String nombreCurso){}
 }
