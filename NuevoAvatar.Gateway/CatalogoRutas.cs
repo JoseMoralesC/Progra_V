@@ -100,8 +100,11 @@ public static class CatalogoRutas
             ("obtenerdesglose", ["GET"]), ("obtenernotas", ["GET"]), ("obtenernotasgrupo", ["GET"]),
             ("profesor/grupos", ["GET"]) })
             rutas.Add(new($"/gateway/mat/{path}", $"/{path}", "Notas", 8092, verbos, Profesor));
-        rutas.Add(new("/gateway/mat/obtenernotas/propias", "/obtenernotas/propias", "Notas", 8092, ["GET"], Todos, false, false));
-        rutas.Add(new("/gateway/mat/historialacademico/propio", "/historialacademico/propio", "HistorialAcademico", 8090, ["GET"], Todos, false, false));
+        rutas.Add(new("/gateway/mat/matricula/propia", "/matricula/propia", "Matricula", 8085,
+            ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
+        rutas.Add(new("/gateway/mat/obtenernotas/propias", "/obtenernotas/propias", "Notas", 8092,
+            ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
+        rutas.Add(new("/gateway/mat/historialacademico/propio", "/historialacademico/propio", "HistorialAcademico", 8090, ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
         return rutas;
     }
 }
