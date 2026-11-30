@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { paginar } from '../../../../../web/ramses/src/modulos-api.js'
+import { paginar } from '../../../../web/ramses/src/modulos-api.js'
 
 function exportarCsv(nombre, encabezados, filas) {
     function celda(valor) {
