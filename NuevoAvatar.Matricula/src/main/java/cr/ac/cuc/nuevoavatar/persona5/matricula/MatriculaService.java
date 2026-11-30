@@ -97,9 +97,9 @@ public class MatriculaService {
             var curso = datos.buscar("Curso", "Curso", "CursoId", matricula.getCursoId()).orElse(java.util.Map.of());
             var grupo = datos.buscar("Grupo", "Grupo", "GrupoId", matricula.getGrupoId()).orElse(java.util.Map.of());
             String nombre = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(curso, "Nombre");
-            Integer numero = grupo.get("NumeroGrupo") instanceof Number n ? n.intValue() : null;
+            Integer numero = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.valor(grupo, "NumeroGrupo") instanceof Number n ? n.intValue() : null;
             String horario = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(grupo, "Horario");
-            String profesor = grupo.get("ProfesorId") instanceof Number id
+            String profesor = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.valor(grupo, "ProfesorId") instanceof Number id
                     ? datos.buscar("Profesor", "Profesor", "ProfesorId", id.intValue())
                             .map(fila -> cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(fila, "NombreCompleto"))
                             .orElse(null)
