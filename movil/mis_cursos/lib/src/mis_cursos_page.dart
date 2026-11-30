@@ -38,7 +38,9 @@ class _MisCursosPageState extends State<MisCursosPage> {
 
   Future<void> _recargar() async {
     final consulta = widget.api.cursosActuales();
-    setState(() => _cursos = consulta);
+    setState(() {
+      _cursos = consulta;
+    });
     try {
       await consulta;
     } catch (_) {
@@ -321,8 +323,12 @@ class _ConsultaCursoState<T> extends State<_ConsultaCurso<T>> {
               else if (estado.hasError)
                 _ErrorConsulta(
                   error: estado.error!,
-                  reintentar: () =>
-                      setState(() => _consulta = widget.consultar()),
+                  reintentar: () {
+                    final consulta = widget.consultar();
+                    setState(() {
+                      _consulta = consulta;
+                    });
+                  },
                 )
               else if (estado.data case final datos? when datos.isNotEmpty)
                 ...widget.contenido(datos)
