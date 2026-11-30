@@ -158,7 +158,7 @@ function AdminPage({ title, children, modulo, perfil }) {
     const [errorMenu, setErrorMenu] = useState('')
     const [permisosCargados, setPermisosCargados] = useState(false)
     const cliente = useMemo(() => crearClienteAutenticado(authorizedFetch), [authorizedFetch])
-    const user = session?.user || {}
+    const user = useMemo(() => session?.user || {}, [session?.user])
     const role = roleOf(user)
     const actualizarMenu = useCallback(async () => {
         const menu = await authorizedFetch(token => obtenerMenu(token))
