@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using NuevoAvatar.Periodo.Nuevo.Entities;
 
 namespace NuevoAvatar.Periodo.Nuevo.Repository;
@@ -6,10 +6,12 @@ namespace NuevoAvatar.Periodo.Nuevo.Repository;
 public class PeriodoRepository : IPeriodoRepository
 {
     private readonly IDbConnectionFactory _connectionFactory;
+    private readonly NuevoAvatar.Integracion.AuditoriaTransaccion auditoria;
 
-    public PeriodoRepository(IDbConnectionFactory connectionFactory)
+    public PeriodoRepository(IDbConnectionFactory connectionFactory, NuevoAvatar.Integracion.AuditoriaTransaccion auditoria)
     {
         _connectionFactory = connectionFactory;
+        this.auditoria = auditoria;
     }
 
     public async Task<IEnumerable<PeriodoRequest>> ObtenerTodosAsync()
@@ -51,6 +53,19 @@ public class PeriodoRepository : IPeriodoRepository
     public async Task<int> CrearAsync(PeriodoRequest request)
     {
         using var connection = _connectionFactory.CreateConnection();
+        connection.Open();
+        using var tx = connection.BeginTransaction(System.Data.IsolationLevel.Serializable);
+
+        const string sqlSolapado = """
+            SELECT CASE WHEN EXISTS(
+                SELECT 1 FROM academico.Periodo WITH (UPDLOCK, HOLDLOCK)
+                WHERE Anio = @Anio AND NumeroPeriodo = @NumeroPeriodo AND FechaInicio <= @FechaFin AND FechaFin >= @FechaInicio
+            ) THEN 1 ELSE 0 END;
+            """;
+        if (await connection.ExecuteScalarAsync<bool>(sqlSolapado, request, tx))
+        {
+            throw new InvalidOperationException("El rango se solapa con otro periodo del mismo año y número.");
+        }
 
         const string sql = """
             INSERT INTO academico.Periodo
@@ -70,9 +85,13 @@ public class PeriodoRepository : IPeriodoRepository
             );
             """;
 
-        return await connection.ExecuteScalarAsync<int>(
+        var id = await connection.ExecuteScalarAsync<int>(
             sql,
-            request);
+            request,
+            tx);
+        await auditoria.Registrar(connection, tx, "Creación de periodo", null, new { PeriodoId = id, request });
+        tx.Commit();
+        return id;
     }
 
     public async Task<bool> ModificarAsync(
@@ -80,6 +99,27 @@ public class PeriodoRepository : IPeriodoRepository
         PeriodoRequest request)
     {
         using var connection = _connectionFactory.CreateConnection();
+        connection.Open();
+        using var tx = connection.BeginTransaction(System.Data.IsolationLevel.Serializable);
+
+        const string sqlSolapado = """
+            SELECT CASE WHEN EXISTS(
+                SELECT 1 FROM academico.Periodo WITH (UPDLOCK, HOLDLOCK)
+                WHERE Anio = @Anio AND NumeroPeriodo = @NumeroPeriodo AND PeriodoId <> @PeriodoId AND FechaInicio <= @FechaFin AND FechaFin >= @FechaInicio
+            ) THEN 1 ELSE 0 END;
+            """;
+        var parametros = new
+        {
+            PeriodoId = periodoId,
+            request.Anio,
+            request.NumeroPeriodo,
+            request.FechaInicio,
+            request.FechaFin
+        };
+        if (await connection.ExecuteScalarAsync<bool>(sqlSolapado, parametros, tx))
+        {
+            throw new InvalidOperationException("El rango se solapa con otro periodo del mismo año y número.");
+        }
 
         const string sql = """
             UPDATE academico.Periodo
@@ -91,16 +131,13 @@ public class PeriodoRepository : IPeriodoRepository
             WHERE PeriodoId = @PeriodoId;
             """;
 
+        var anterior = await connection.QuerySingleOrDefaultAsync<PeriodoRequest>("SELECT * FROM academico.Periodo WITH (UPDLOCK) WHERE PeriodoId=@periodoId", new { periodoId }, tx);
         var filasAfectadas = await connection.ExecuteAsync(
             sql,
-            new
-            {
-                PeriodoId = periodoId,
-                request.Anio,
-                request.NumeroPeriodo,
-                request.FechaInicio,
-                request.FechaFin
-            });
+            parametros,
+            tx);
+        if (filasAfectadas > 0) await auditoria.Registrar(connection, tx, "Modificación de periodo", anterior, parametros);
+        tx.Commit();
 
         return filasAfectadas > 0;
     }
@@ -108,6 +145,9 @@ public class PeriodoRepository : IPeriodoRepository
     public async Task<bool> EliminarAsync(int periodoId)
     {
         using var connection = _connectionFactory.CreateConnection();
+        connection.Open();
+        using var tx = connection.BeginTransaction();
+        var anterior = await connection.QuerySingleOrDefaultAsync<PeriodoRequest>("SELECT * FROM academico.Periodo WITH (UPDLOCK) WHERE PeriodoId=@periodoId", new { periodoId }, tx);
 
         const string sql = """
             DELETE FROM academico.Periodo
@@ -116,8 +156,13 @@ public class PeriodoRepository : IPeriodoRepository
 
         var filasAfectadas = await connection.ExecuteAsync(
             sql,
-            new { PeriodoId = periodoId });
+            new { PeriodoId = periodoId }, tx);
+
+        if (filasAfectadas > 0) await auditoria.Registrar(connection, tx, "Eliminación de periodo", anterior, null);
+        tx.Commit();
 
         return filasAfectadas > 0;
     }
+    public async Task<bool> ExisteDuplicadoAsync(short anio, byte numero, int? excluirId = null) { using var c=_connectionFactory.CreateConnection(); return await c.ExecuteScalarAsync<bool>("SELECT CASE WHEN EXISTS(SELECT 1 FROM academico.Periodo WHERE Anio=@anio AND NumeroPeriodo=@numero AND (@excluirId IS NULL OR PeriodoId<>@excluirId)) THEN 1 ELSE 0 END",new{anio,numero,excluirId}); }
+    public async Task<bool> ExisteSolapamientoAsync(short anio, byte numero, DateTime inicio, DateTime fin, int? excluirId = null) { using var c=_connectionFactory.CreateConnection(); return await c.ExecuteScalarAsync<bool>("SELECT CASE WHEN EXISTS(SELECT 1 FROM academico.Periodo WHERE Anio=@anio AND NumeroPeriodo=@numero AND FechaInicio<=@fin AND FechaFin>=@inicio AND (@excluirId IS NULL OR PeriodoId<>@excluirId)) THEN 1 ELSE 0 END",new{anio,numero,inicio,fin,excluirId}); }
 }

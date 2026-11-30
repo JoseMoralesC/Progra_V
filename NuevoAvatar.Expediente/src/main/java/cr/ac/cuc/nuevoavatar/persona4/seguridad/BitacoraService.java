@@ -24,20 +24,23 @@ public class BitacoraService {
     }
 
     public void creacion(String token, String usuario, String elemento, String nuevoJson) {
-        seguridad.registrarBitacora(token, usuario, "Creacion de " + elemento + ": " + nuevoJson);
+        seguridad.registrarBitacora(token, usuario, "Creacion de " + elemento + ": " + nuevoJson + ". Resultado: Exitoso");
     }
 
     public void modificacion(String token, String usuario, String elemento,
             String anteriorJson, String actualJson) {
         seguridad.registrarBitacora(token, usuario, "Modificacion de " + elemento
-                + ". Anterior: " + anteriorJson + " Actual: " + actualJson);
+                + ". Anterior: " + anteriorJson + " Actual: " + actualJson + ". Resultado: Exitoso");
     }
 
     public void eliminacion(String token, String usuario, String elemento, String eliminadoJson) {
-        seguridad.registrarBitacora(token, usuario, "Eliminacion de " + elemento + ": " + eliminadoJson);
+        seguridad.registrarBitacora(token, usuario, "Eliminacion de " + elemento + ": " + eliminadoJson + ". Resultado: Exitoso");
     }
 
     public void consulta(String token, String usuario, String elemento) {
+        var atributos = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (atributos instanceof org.springframework.web.context.request.ServletRequestAttributes solicitud &&
+            cr.ac.cuc.nuevoavatar.integracion.ConsultaAutomatica.esCargaDashboard(solicitud.getRequest(), 200)) return;
         seguridad.registrarBitacora(token, usuario, "El usuario consulta " + elemento);
     }
 

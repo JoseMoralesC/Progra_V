@@ -6,10 +6,18 @@ namespace NuevoAvatar.Curso.Services;
 
 public sealed class CursoService(
     ICursoRepository repository,
-    CursoValidator validator, NuevoAvatar.Integracion.DatosRemotos datos) : ICursoService
+    CursoValidator validator, NuevoAvatar.Integracion.DatosRemotos datos,
+    IHttpContextAccessor? http = null) : ICursoService
 {
     public Task<IReadOnlyList<CursoEntity>> GetAllAsync() =>
         repository.GetAllAsync();
+
+    public Task<IReadOnlyList<CursoEntity>> GetFilteredAsync(int? carreraId, byte? nivel)
+    {
+        if (carreraId is <= 0) throw new CursoValidationException(["CarreraId debe ser mayor que cero."]);
+        if (nivel is < 1 or > 12) throw new CursoValidationException(["El nivel debe estar entre 1 y 12."]);
+        return repository.GetFilteredAsync(carreraId, nivel);
+    }
 
     public Task<CursoEntity?> GetByIdAsync(int id)
     {
@@ -29,11 +37,13 @@ public sealed class CursoService(
     public async Task<int> CreateAsync(CursoRequest? curso)
     {
         Validate(curso);
-        await datos.Exigir("Carrera","Carrera","CarreraId",curso!.CarreraId);
+        await ExigirCarrera(curso!.CarreraId);
 
         try
         {
-            return await repository.CreateAsync(curso!);
+            var id = await repository.CreateAsync(curso!);
+            Auditar("Creación de curso", null, await repository.GetByIdAsync(id));
+            return id;
         }
         catch (CursoRepositoryException exception)
         {
@@ -47,11 +57,16 @@ public sealed class CursoService(
     {
         ValidateId(id, "Id");
         Validate(curso);
-        await datos.Exigir("Carrera","Carrera","CarreraId",curso!.CarreraId);
+        var anterior = await repository.GetByIdAsync(id);
+        if (anterior is null) return false;
+        var anteriorJson = System.Text.Json.JsonSerializer.Serialize(anterior);
+        await ExigirCarrera(curso!.CarreraId);
 
         try
         {
-            return await repository.UpdateAsync(id, curso!);
+            var actualizado = await repository.UpdateAsync(id, curso!);
+            if (actualizado) Auditar("Modificación de curso", anteriorJson, await repository.GetByIdAsync(id));
+            return actualizado;
         }
         catch (CursoRepositoryException exception)
         {
@@ -63,14 +78,32 @@ public sealed class CursoService(
     {
         ValidateId(id, "Id");
 
+        var anterior = await repository.GetByIdAsync(id);
+        if (anterior is null) return false;
+        await datos.SinReferencias("Curso", "Curso", id);
         try
         {
-            return await repository.DeleteAsync(id);
+            var eliminado = await repository.DeleteAsync(id);
+            if (eliminado) Auditar("Eliminación de curso", System.Text.Json.JsonSerializer.Serialize(anterior), null);
+            return eliminado;
         }
         catch (CursoRepositoryException exception)
         {
             throw MapRepositoryException(exception);
         }
+    }
+
+    private void Auditar(string accion, string? anterior, object? actual)
+    {
+        if (http?.HttpContext is { } contexto)
+            contexto.Items["curso.cambio"] = accion + ". Anterior: " + (anterior ?? "null") +
+                " Actual: " + System.Text.Json.JsonSerializer.Serialize(actual);
+    }
+
+    private async Task ExigirCarrera(int carreraId)
+    {
+        try { await datos.Exigir("Carrera", "Carrera", "CarreraId", carreraId); }
+        catch (ArgumentException) { throw new CarreraInexistenteException(carreraId); }
     }
 
     private void Validate(CursoRequest? curso)

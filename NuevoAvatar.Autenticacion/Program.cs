@@ -9,6 +9,7 @@ using NuevoAvatar.Seguridad.Models;
 Env.NoClobber().TraversePath().Load();
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseUrls(ConfiguracionEntorno.Escucha(builder.Configuration, "AUTENTICACION"));
 
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
@@ -79,9 +80,11 @@ builder.Services.AddSingleton(new JwtSettings
           ?? throw new InvalidOperationException("Falta Jwt:Key en secrets.json")
 });
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IIdentidadSesionService, IdentidadSesionService>();
 
 builder.Services.AddIntegracion();
 var app = builder.Build();
+app.UseMiddleware<NuevoAvatarSeguridad.AuditoriaSesionMiddleware>();
 app.MapIntegracion("Autenticacion", builder.Configuration.GetConnectionString("SeguridadDb")!);
 
 // Registro los errores tecnicos no controlados en la bitacora.

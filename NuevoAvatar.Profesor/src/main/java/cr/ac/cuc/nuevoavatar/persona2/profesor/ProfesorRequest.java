@@ -24,6 +24,9 @@ public record ProfesorRequest(
     @NotNull LocalDate fechaNacimiento,
 
     @NotEmpty(message = "Debe indicar al menos un teléfono")
-    List<@NotBlank String> telefonos
+    List<@NotBlank @Pattern(
+        regexp = "^[2-8]\\d{7}$",
+        message = "El teléfono debe contener solo 8 dígitos"
+    ) String> telefonos
 ) {
 }
