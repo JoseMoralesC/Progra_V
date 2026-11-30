@@ -65,6 +65,20 @@ public class MatriculaNotasClient {
         }
     }
 
+    public List<Nota> obtenerNotasPropias(String token, Integer cursoId, Integer grupoId) {
+        try {
+            List<Nota> respuesta = notas.get().uri(uri -> uri.path("/obtenernotas/propias")
+                    .queryParam("cursoId", cursoId).queryParam("grupoId", grupoId).build())
+                    .header(HttpHeaders.AUTHORIZATION, token)
+                    .headers(h -> cr.ac.cuc.nuevoavatar.integracion.ConsultaAutomatica.marcarInterna(h, claveInterna))
+                    .retrieve().body(new ParameterizedTypeReference<>() {});
+            if (respuesta == null) throw respuestaIncompleta();
+            return respuesta;
+        } catch (RestClientException ex) {
+            throw noDisponible(ex);
+        }
+    }
+
     public List<Rubro> obtenerDesglose(String token, Integer grupoId) {
         try {
             List<Rubro> respuesta = notas.get().uri(uri -> uri.path("/obtenerdesglose")
