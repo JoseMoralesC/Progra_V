@@ -22,6 +22,10 @@ public class ListadoEstudiantesService {
         this.bitacora = bitacora;
     }
 
+    public List<ListadoEstudiantesRepository.Periodo> periodos() {
+        return repositorio.obtenerPeriodos();
+    }
+
     @Transactional(readOnly = true)
     public List<ListadoEstudianteResponse> obtener(Integer periodoId, String token, String usuario) {
         var resultado = new ArrayList<ListadoEstudianteResponse>();
@@ -43,7 +47,8 @@ public class ListadoEstudiantesService {
                                 "No fue posible relacionar la matricula con un expediente"));
                 resultado.add(new ListadoEstudianteResponse(estudiante.tipoIdentificacion(),
                         estudiante.identificacion(), estudiante.nombreCompleto(), grupo.carrera(),
-                        grupo.curso(), grupo.numero()));
+                        grupo.curso(), grupo.numero(), matricula.id(), grupo.carreraId(),
+                        grupo.cursoId(), grupo.id()));
             }
         }
         bitacora.consulta(token, usuario, "listado de estudiantes");

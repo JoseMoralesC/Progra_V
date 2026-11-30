@@ -31,8 +31,8 @@ public static class ClasificacionBitacora
         if (EsSesion(texto)) return "SESION";
         if (texto.StartsWith("actualizacion del perfil propio") || texto.StartsWith("cambio de contrasena del perfil propio")) return "ADM4";
         if (texto == "el usuario consulta el dashboard") return "ADM3";
-        if (texto == "el usuario consulta historial academico") return "ADM18";
-        if (texto == "el usuario consulta listado de estudiantes") return "ADM19";
+        if (texto == "el usuario consulta historial academico" || texto.StartsWith("adm18: solicitud de exportacion ")) return "ADM18";
+        if (texto == "el usuario consulta listado de estudiantes" || texto.StartsWith("adm19: solicitud de exportacion ")) return "ADM19";
         if (Regex.IsMatch(texto, @"^el usuario consulta periodo [1-9][0-9]*\z")) return "ADM12";
         if (texto == "consulta de todos los grupos." ||
             Regex.IsMatch(texto, @"^consulta del grupo [1-9][0-9]*\.\z")) return "ADM13";
