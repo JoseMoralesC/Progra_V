@@ -60,9 +60,10 @@ public class MatriculaController {
 
     @GetMapping("/propia")
     public List<MatriculaResponse> listarPropias(
+            @RequestParam(defaultValue = "false") boolean periodoActual,
             @RequestAttribute(TOKEN_ATTRIBUTE) String token,
             @RequestAttribute(USER_ATTRIBUTE) String usuario) {
-        return servicio.listarPropias(token, usuario);
+        return servicio.listarPropias(token, usuario, periodoActual);
     }
 }
 
