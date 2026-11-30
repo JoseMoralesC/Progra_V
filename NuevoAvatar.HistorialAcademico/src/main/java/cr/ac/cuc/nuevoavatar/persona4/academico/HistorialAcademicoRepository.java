@@ -13,7 +13,11 @@ public class HistorialAcademicoRepository {
             .sorted(Comparator.comparingInt((Map<String,Object> r)->entero(r,"PeriodoId")).thenComparingInt(r->entero(r,"MatriculaId")))
             .map(m->{int curso=entero(m,"CursoId");
                 var c=datos.buscar("Curso","Curso","CursoId",curso).orElseThrow(()->new IllegalStateException("Curso no encontrado"));
-                return new Intento(entero(m,"MatriculaId"),curso,entero(m,"GrupoId"),entero(m,"PeriodoId"),texto(c,"Nombre"));}).toList();
+                int periodoId=entero(m,"PeriodoId");
+                var periodo=datos.buscar("Periodo","Periodo","PeriodoId",periodoId);
+                return new Intento(entero(m,"MatriculaId"),curso,entero(m,"GrupoId"),periodoId,
+                        periodo.map(p -> entero(p,"Anio")).orElse(null),
+                        periodo.map(p -> entero(p,"NumeroPeriodo")).orElse(null),texto(c,"Nombre"));}).toList();
     }
-    public record Intento(Integer matriculaId,Integer cursoId,Integer grupoId,Integer periodoId,String nombreCurso){}
+    public record Intento(Integer matriculaId,Integer cursoId,Integer grupoId,Integer periodoId,Integer anio,Integer numeroPeriodo,String nombreCurso){}
 }

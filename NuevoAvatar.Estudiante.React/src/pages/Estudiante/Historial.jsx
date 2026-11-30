@@ -8,6 +8,7 @@ export default function Historial() {
     const [parametros] = useSearchParams()
     const matricula = parametros.get('matricula')
     const [items, setItems] = useState([])
+    const [anio, setAnio] = useState('')
     const [periodo, setPeriodo] = useState('')
     const [orden, setOrden] = useState('reciente')
     const [error, setError] = useState('')
@@ -30,13 +31,17 @@ export default function Historial() {
         return () => { vigente = false }
     }, [authorizedFetch])
 
-    const periodos = [...new Set(items.map(item => item.periodoId).filter(id => id != null))]
+    const anios = [...new Set(items.map(item => item.anio).filter(valor => valor != null))]
         .sort((a, b) => b - a)
-    const visibles = items.filter(item =>
+    const delAnio = items.filter(item => !anio || String(item.anio) === anio)
+    const periodos = [...new Map(delAnio.filter(item => item.periodoId != null)
+        .map(item => [item.periodoId, item])).values()]
+        .sort((a, b) => b.anio - a.anio || b.numeroPeriodo - a.numeroPeriodo || b.periodoId - a.periodoId)
+    const visibles = delAnio.filter(item =>
         matricula ? String(item.matriculaId) === matricula : !periodo || String(item.periodoId) === periodo
     ).sort((a, b) => orden === 'curso'
         ? (a.nombreCurso ?? '').localeCompare(b.nombreCurso ?? '', 'es') || b.periodoId - a.periodoId
-        : b.periodoId - a.periodoId || b.matriculaId - a.matriculaId)
+        : b.anio - a.anio || b.numeroPeriodo - a.numeroPeriodo || b.periodoId - a.periodoId || b.matriculaId - a.matriculaId)
 
     return <section className="portal-page" aria-labelledby="historial-title">
         <div className="page-heading">
@@ -47,10 +52,18 @@ export default function Historial() {
             ? <p className="status status-danger" role="alert">{error}</p>
             : <>
                 {!matricula && items.length > 0 && <div className="card-grid">
+                    <label className="field">Año
+                        <select value={anio} onChange={event => { setAnio(event.target.value); setPeriodo('') }}>
+                            <option value="">Todos los años</option>
+                            {anios.map(valor => <option key={valor}>{valor}</option>)}
+                        </select>
+                    </label>
                     <label className="field">Período
                         <select value={periodo} onChange={event => setPeriodo(event.target.value)}>
                             <option value="">Todos los períodos</option>
-                            {periodos.map(id => <option key={id} value={id}>{id}</option>)}
+                            {periodos.map(item => <option key={item.periodoId} value={item.periodoId}>
+                                {item.anio ? `${item.anio} · ${item.numeroPeriodo}` : item.periodoId}
+                            </option>)}
                         </select>
                     </label>
                     <label className="field">Orden
@@ -64,11 +77,11 @@ export default function Historial() {
                     {visibles.map((item, indice) => <article className="card" key={item.matriculaId ?? indice}>
                         <h2>{item.nombreCurso || `Curso ${item.codigoCurso}`}</h2>
                         <p><strong>Código:</strong> {item.codigoCurso}</p>
-                        {item.periodoId != null && <p><strong>Período:</strong> {item.periodoId}</p>}
+                        {item.periodoId != null && <p><strong>Período:</strong> {item.anio ? `${item.anio} · ${item.numeroPeriodo}` : item.periodoId}</p>}
                         <p><strong>Promedio:</strong> {item.promedio == null ? 'Sin calificación' : Number(item.promedio).toFixed(2)}</p>
                     </article>)}
                 </div> : <p className="status" role="status">
-                    {matricula || periodo ? 'No hay registros para la selección.' : 'No hay registros académicos para mostrar.'}
+                    {matricula || periodo || anio ? 'No hay registros para la selección.' : 'No hay registros académicos para mostrar.'}
                 </p>}
             </>}
     </section>
