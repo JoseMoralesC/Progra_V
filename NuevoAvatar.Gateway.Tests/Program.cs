@@ -18,6 +18,19 @@ void Igual<T>(T esperado, T actual) {
     verificaciones++;
 }
 
+foreach (var (externa, interna) in new[] {
+    ("/gateway/mat/matricula/propia", "/matricula/propia"),
+    ("/gateway/mat/obtenernotas/propias", "/obtenernotas/propias"),
+    ("/gateway/mat/historialacademico/propio", "/historialacademico/propio")
+}) {
+    var ruta = CatalogoRutas.Todas.Single(ruta => ruta.Externa == externa);
+    Igual(interna, ruta.Interna);
+    Igual("GET", ruta.Verbos.Single());
+    Igual("ESTUDIANTE", ruta.Roles.Single());
+    Igual(false, ruta.Subrutas);
+    Igual<string?>(null, ruta.Modulo);
+}
+
 foreach (var (descripcion, modulo, accion, resultado) in new[] {
     ("Inicio de sesion exitoso. Estado HTTP: 201", "SESION", "Inicio de sesión", "Exitoso"),
     ("Intento de login. Estado HTTP: 401", "SESION", "Inicio de sesión", "Fallido"),
