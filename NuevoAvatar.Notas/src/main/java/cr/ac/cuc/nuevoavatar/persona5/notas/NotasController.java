@@ -56,7 +56,7 @@ public class NotasController {
             @RequestParam String identificacionEstudiante,
             @RequestParam @Positive Integer cursoId,
             @RequestParam @Positive Integer grupoId) {
-        acceso.consulta(cursoId, grupoId);
+        acceso.consultaHistorial(cursoId, grupoId);
         return servicio.obtenerNotas(identificacionEstudiante, cursoId, grupoId);
     }
 

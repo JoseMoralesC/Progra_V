@@ -34,17 +34,23 @@ public class HistorialAcademicoService {
                 || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La operación requiere el rol ESTUDIANTE");
         }
-        return obtener(sesion.tipoIdentificacion(), sesion.identificacion(), token, usuario, true);
+        return obtener(sesion.tipoIdentificacion(), sesion.identificacion(), token, usuario, true, null);
     }
 
     @Transactional(readOnly = true)
     public List<HistorialAcademicoResponse> obtener(String tipo, String identificacion,
             String token, String usuario) {
-        return obtener(tipo, identificacion, token, usuario, false);
+        var sesion = seguridad.obtenerSesion(token);
+        boolean administrador = "ADMINISTRADOR".equalsIgnoreCase(sesion.rol());
+        boolean profesor = "PROFESOR".equalsIgnoreCase(sesion.rol()) && sesion.profesorId() != null;
+        if (!sesion.usuarioID().equalsIgnoreCase(usuario) || (!administrador && !profesor)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acceso al historial no autorizado");
+        }
+        return obtener(tipo, identificacion, token, usuario, false, profesor ? sesion.profesorId() : null);
     }
 
     private List<HistorialAcademicoResponse> obtener(String tipo, String identificacion,
-            String token, String usuario, boolean propio) {
+            String token, String usuario, boolean propio, Integer profesorId) {
         if (tipo == null || tipo.isBlank() || identificacion == null || identificacion.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El tipo y la identificacion del estudiante son obligatorios");
@@ -53,7 +59,7 @@ public class HistorialAcademicoService {
         if (!repositorio.existeEstudiante(tipo.trim(), numero)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El estudiante no existe con los datos indicados");
         }
-        var intentos = repositorio.obtenerIntentos(numero);
+        var intentos = repositorio.obtenerIntentos(numero, profesorId);
         var grupos = new HashSet<String>();
         for (var intento : intentos) {
             // MAT5 identifica el intento por curso/grupo; una ambiguedad no debe mezclar notas.

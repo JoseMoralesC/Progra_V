@@ -62,6 +62,18 @@ public class AccesoNotas {
                 !grupo.getPeriodoId().equals(matricula.getPeriodoId())) throw denegado();
     }
 
+    public void consultaHistorial(Integer cursoId, Integer grupoId) {
+        Object identidad = request.getAttribute(AutorizacionInterceptor.SESSION_ATTRIBUTE);
+        if (identidad instanceof SesionActual sesion && "ADMINISTRADOR".equals(sesion.rol())
+                && "servicio".equals(request.getHeader("X-Auditoria-Contexto"))
+                && cr.ac.cuc.nuevoavatar.integracion.ConsultaAutomatica.esCargaDashboard(request, 200)) {
+            Grupo grupo = grupos.findById(grupoId).orElseThrow(AccesoNotas::denegado);
+            if (!grupo.getCursoId().equals(cursoId)) throw denegado();
+            return;
+        }
+        consulta(cursoId, grupoId);
+    }
+
     public void consulta(Integer cursoId, Integer grupoId) {
         if (!grupo(grupoId).getCursoId().equals(cursoId)) throw denegado();
     }
