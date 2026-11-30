@@ -1,11 +1,75 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { useNotifications } from '../../context/NotificationContext'
 import { obtenerHistorialPropio } from '../../services/api'
 
 export default function Historial() {
-    const { authorizedFetch } = useAuth(); const { notify } = useNotifications(); const [items, setItems] = useState([]); const [error, setError] = useState(''); const [cargando, setCargando] = useState(true)
-    const cargar = useCallback(async () => { setCargando(true); setError(''); try { const datos = await authorizedFetch(obtenerHistorialPropio); setItems(Array.isArray(datos) ? datos : []) } catch (e) { const mensaje = e.message || 'No fue posible cargar tu historial.'; setError(mensaje); notify(mensaje, 'error') } finally { setCargando(false) } }, [authorizedFetch, notify])
-    useEffect(() => { cargar() }, [cargar])
-    return <section className="portal-page" aria-labelledby="historial-title"><div className="page-heading"><p className="eyebrow">Portal estudiantil</p><h1 id="historial-title">Mi historial académico</h1><p>Consulta tus cursos y promedios acumulados.</p></div>{error && <p className="status status-danger" role="alert">{error}</p>}{cargando ? <p role="status">Cargando historial…</p> : !items.length ? <p className="status" role="status">No hay registros académicos para mostrar.</p> : <div className="card-grid" aria-label="Historial académico">{items.map(item => <article className="card" key={item.codigoCurso}><h2>{item.nombreCurso || `Curso ${item.codigoCurso}`}</h2><p><strong>Promedio:</strong> {Number(item.promedio || 0).toFixed(2)}</p></article>)}</div>}</section>
+    const { authorizedFetch } = useAuth()
+    const [parametros] = useSearchParams()
+    const matricula = parametros.get('matricula')
+    const [items, setItems] = useState([])
+    const [periodo, setPeriodo] = useState('')
+    const [orden, setOrden] = useState('reciente')
+    const [error, setError] = useState('')
+    const [cargando, setCargando] = useState(true)
+
+    useEffect(() => {
+        let vigente = true
+        authorizedFetch(obtenerHistorialPropio)
+            .then(datos => {
+                if (!vigente) return
+                setItems(Array.isArray(datos) ? datos : [])
+                setError('')
+            })
+            .catch(fallo => {
+                if (vigente) setError(fallo.message || 'No fue posible cargar tu historial.')
+            })
+            .finally(() => {
+                if (vigente) setCargando(false)
+            })
+        return () => { vigente = false }
+    }, [authorizedFetch])
+
+    const periodos = [...new Set(items.map(item => item.periodoId).filter(id => id != null))]
+        .sort((a, b) => b - a)
+    const visibles = items.filter(item =>
+        matricula ? String(item.matriculaId) === matricula : !periodo || String(item.periodoId) === periodo
+    ).sort((a, b) => orden === 'curso'
+        ? (a.nombreCurso ?? '').localeCompare(b.nombreCurso ?? '', 'es') || b.periodoId - a.periodoId
+        : b.periodoId - a.periodoId || b.matriculaId - a.matriculaId)
+
+    return <section className="portal-page" aria-labelledby="historial-title">
+        <div className="page-heading">
+            <h1 id="historial-title">Mi historial académico</h1>
+        </div>
+        {matricula && <Link className="btn btn-soft" to="/estudiante/historial">Ver todo el historial</Link>}
+        {cargando ? <p role="status">Cargando historial…</p> : error
+            ? <p className="status status-danger" role="alert">{error}</p>
+            : <>
+                {!matricula && items.length > 0 && <div className="card-grid">
+                    <label className="field">Período
+                        <select value={periodo} onChange={event => setPeriodo(event.target.value)}>
+                            <option value="">Todos los períodos</option>
+                            {periodos.map(id => <option key={id} value={id}>{id}</option>)}
+                        </select>
+                    </label>
+                    <label className="field">Orden
+                        <select value={orden} onChange={event => setOrden(event.target.value)}>
+                            <option value="reciente">Período más reciente</option>
+                            <option value="curso">Nombre del curso</option>
+                        </select>
+                    </label>
+                </div>}
+                {visibles.length ? <div className="card-grid" aria-label="Historial académico">
+                    {visibles.map((item, indice) => <article className="card" key={item.matriculaId ?? indice}>
+                        <h2>{item.nombreCurso || `Curso ${item.codigoCurso}`}</h2>
+                        <p><strong>Código:</strong> {item.codigoCurso}</p>
+                        {item.periodoId != null && <p><strong>Período:</strong> {item.periodoId}</p>}
+                        <p><strong>Promedio:</strong> {item.promedio == null ? 'Sin calificación' : Number(item.promedio).toFixed(2)}</p>
+                    </article>)}
+                </div> : <p className="status" role="status">
+                    {matricula || periodo ? 'No hay registros para la selección.' : 'No hay registros académicos para mostrar.'}
+                </p>}
+            </>}
+    </section>
 }
