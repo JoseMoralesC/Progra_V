@@ -16,7 +16,11 @@ export function Modulos({ cliente }) {
     const err = validarModulo(form); if (err) return setError(err);
     setError('');
     try {
-      modal === 'crear' ? await api.crear(form) : await api.modificar(form);
+      if (modal === 'crear') {
+        await api.crear(form);
+      } else {
+        await api.modificar(form);
+      }
       setMensaje(modal === 'crear' ? 'Módulo creado correctamente.' : 'Módulo actualizado correctamente.');
       setModal(null);
       const lista = await api.listar(); setItems(lista); setEstado('');
