@@ -99,7 +99,12 @@ public class MatriculaService {
             String nombre = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(curso, "Nombre");
             Integer numero = grupo.get("NumeroGrupo") instanceof Number n ? n.intValue() : null;
             String horario = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(grupo, "Horario");
-            return MatriculaResponse.desde(matricula, nombre, numero, horario);
+            String profesor = grupo.get("ProfesorId") instanceof Number id
+                    ? datos.buscar("Profesor", "Profesor", "ProfesorId", id.intValue())
+                            .map(fila -> cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(fila, "NombreCompleto"))
+                            .orElse(null)
+                    : null;
+            return MatriculaResponse.desde(matricula, nombre, numero, horario, profesor);
         }).toList();
     }
 
