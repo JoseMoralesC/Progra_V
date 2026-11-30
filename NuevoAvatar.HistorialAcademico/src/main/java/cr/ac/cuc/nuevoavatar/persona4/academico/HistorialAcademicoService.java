@@ -60,7 +60,7 @@ public class HistorialAcademicoService {
         for (var intento : intentos) {
             var calificaciones = notas.obtenerNotas(token, numero, intento.cursoId(), intento.grupoId());
             resultado.add(new HistorialAcademicoResponse(intento.cursoId(), intento.nombreCurso(),
-                    acumular(intento.matriculaId(), calificaciones)));
+                    acumular(intento.matriculaId(), calificaciones), intento.matriculaId(), intento.periodoId()));
         }
         bitacora.consulta(token, usuario, "historial academico");
         return resultado;
