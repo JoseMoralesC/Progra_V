@@ -60,6 +60,15 @@ public class NotasController {
         return servicio.obtenerNotas(identificacionEstudiante, cursoId, grupoId);
     }
 
+    @GetMapping("/obtenernotas/propias")
+    public List<NotaResponse> obtenerNotasPropias(
+            @RequestParam @Positive Integer cursoId,
+            @RequestParam @Positive Integer grupoId) {
+        var sesion = acceso.estudiante();
+        acceso.matriculaPropia(cursoId, grupoId);
+        return servicio.obtenerNotas(sesion.identificacion(), cursoId, grupoId);
+    }
+
     @GetMapping("/obtenernotasgrupo")
     public List<NotasEstudianteResponse> obtenerNotasGrupo(@RequestParam @Positive Integer grupoId) {
         acceso.grupo(grupoId);

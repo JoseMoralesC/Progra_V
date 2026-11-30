@@ -9,6 +9,7 @@ import cr.ac.cuc.nuevoavatar.persona5.academico.Grupo;
 import cr.ac.cuc.nuevoavatar.persona5.academico.GrupoRepository;
 import cr.ac.cuc.nuevoavatar.persona5.academico.Periodo;
 import cr.ac.cuc.nuevoavatar.persona5.academico.PeriodoRepository;
+import cr.ac.cuc.nuevoavatar.persona5.seguridad.SeguridadClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,17 +23,19 @@ public class MatriculaService {
     private final GrupoRepository grupos;
     private final PeriodoRepository periodos;
     private final cr.ac.cuc.nuevoavatar.integracion.DatosRemotos datos;
+    private final SeguridadClient seguridad;
 
     public MatriculaService(
             MatriculaRepository matriculas,
             CursoRepository cursos,
             GrupoRepository grupos,
-            PeriodoRepository periodos, cr.ac.cuc.nuevoavatar.integracion.DatosRemotos datos) {
+            PeriodoRepository periodos, cr.ac.cuc.nuevoavatar.integracion.DatosRemotos datos, SeguridadClient seguridad) {
         this.matriculas = matriculas;
         this.cursos = cursos;
         this.grupos = grupos;
         this.periodos = periodos;
         this.datos = datos;
+        this.seguridad = seguridad;
     }
 
     @Transactional
@@ -78,6 +81,26 @@ public class MatriculaService {
             .stream()
             .map(MatriculaResponse::desde)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatriculaResponse> listarPropias(String token, String usuario) {
+        var sesion = seguridad.obtenerSesion(token);
+        if (!sesion.usuarioID().equalsIgnoreCase(usuario)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La identidad de sesión no coincide con el token");
+        }
+        if (!"ESTUDIANTE".equalsIgnoreCase(sesion.rol()) || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La operación requiere el rol ESTUDIANTE");
+        }
+        return matriculas.findByIdentificacionEstudianteAndEstadoOrderByPeriodoIdDescFechaMatriculaDesc(
+                sesion.identificacion().trim(), Matricula.ACTIVA).stream().map(matricula -> {
+            var curso = datos.buscar("Curso", "Curso", "CursoId", matricula.getCursoId()).orElse(java.util.Map.of());
+            var grupo = datos.buscar("Grupo", "Grupo", "GrupoId", matricula.getGrupoId()).orElse(java.util.Map.of());
+            String nombre = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(curso, "Nombre");
+            Integer numero = grupo.get("NumeroGrupo") instanceof Number n ? n.intValue() : null;
+            String horario = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(grupo, "Horario");
+            return MatriculaResponse.desde(matricula, nombre, numero, horario);
+        }).toList();
     }
 
     private Matricula buscarO404(Integer id) {
