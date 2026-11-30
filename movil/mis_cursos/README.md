@@ -8,7 +8,9 @@ matrícula y los intentos propios del mismo curso.
 
 Agrega el paquete `nuevo_avatar_mis_cursos` como dependencia por ruta desde el
 `pubspec.yaml` de la app móvil. La ruta apunta a `movil/mis_cursos` en el repositorio.
-En la navegación de estudiante, monta la pantalla con un cliente por sesión:
+Activa `uses-material-design: true` en la sección `flutter` del `pubspec.yaml`
+de la app para incluir la fuente de los iconos Material. En la navegación de
+estudiante, monta la pantalla con un cliente por sesión:
 
 ```dart
 import 'package:nuevo_avatar_mis_cursos/mis_cursos.dart';
