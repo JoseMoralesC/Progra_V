@@ -34,12 +34,17 @@ public class HistorialAcademicoService {
                 || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La operación requiere el rol ESTUDIANTE");
         }
-        return obtener(sesion.tipoIdentificacion(), sesion.identificacion(), token, usuario);
+        return obtener(sesion.tipoIdentificacion(), sesion.identificacion(), token, usuario, true);
     }
 
     @Transactional(readOnly = true)
     public List<HistorialAcademicoResponse> obtener(String tipo, String identificacion,
             String token, String usuario) {
+        return obtener(tipo, identificacion, token, usuario, false);
+    }
+
+    private List<HistorialAcademicoResponse> obtener(String tipo, String identificacion,
+            String token, String usuario, boolean propio) {
         if (tipo == null || tipo.isBlank() || identificacion == null || identificacion.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El tipo y la identificacion del estudiante son obligatorios");
@@ -58,9 +63,12 @@ public class HistorialAcademicoService {
         }
         var resultado = new ArrayList<HistorialAcademicoResponse>();
         for (var intento : intentos) {
-            var calificaciones = notas.obtenerNotas(token, numero, intento.cursoId(), intento.grupoId());
+            var calificaciones = propio
+                    ? notas.obtenerNotasPropias(token, intento.cursoId(), intento.grupoId())
+                    : notas.obtenerNotas(token, numero, intento.cursoId(), intento.grupoId());
             resultado.add(new HistorialAcademicoResponse(intento.cursoId(), intento.nombreCurso(),
-                    acumular(intento.matriculaId(), calificaciones), intento.matriculaId(), intento.periodoId()));
+                    acumular(intento.matriculaId(), calificaciones), intento.matriculaId(), intento.periodoId(),
+                    intento.anio(), intento.numeroPeriodo()));
         }
         bitacora.consulta(token, usuario, "historial academico");
         return resultado;
