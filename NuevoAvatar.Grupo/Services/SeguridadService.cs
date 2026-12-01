@@ -14,18 +14,14 @@ public class SeguridadService : ISeguridadService
         _auditoria = auditoria;
     }
 
-    public async Task<bool> ValidarTokenAsync(string token)
+    public async Task<SesionGrupo?> ObtenerSesionAsync(string token)
     {
-        using var request = new HttpRequestMessage(
-            HttpMethod.Get,
-            "/validate");
-
-        request.Headers.Authorization =
-            new AuthenticationHeaderValue("Bearer", token);
-
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/sesion");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         using var response = await _httpClient.SendAsync(request);
-
-        return response.IsSuccessStatusCode;
+        if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden) return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<SesionGrupo>();
     }
 
     public async Task RegistrarBitacoraAsync(

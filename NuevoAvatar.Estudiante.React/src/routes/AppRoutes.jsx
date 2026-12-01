@@ -25,6 +25,8 @@ import { useNotifications } from '../context/NotificationContext'
 import { crearClienteAutenticado, obtenerMenu, registrarEventoInterfaz } from '../services/api'
 import { esEstudiante } from '../navigation/studentNavigation'
 import { Notas } from '../../../web/jose/src/Notas.jsx'
+import { Grupos } from '../../../web/jose/src/Grupos.jsx'
+import { Bitacoras } from '../../../web/jose/src/Bitacoras.jsx'
 import { Modulos } from '../../../web/ramses/src/Modulos.jsx'
 import { Carreras } from '../../../web/ramses/src/Carreras.jsx'
 import { Cursos } from '../../../web/ramses/src/Cursos.jsx'
@@ -45,6 +47,8 @@ const adminMenu = [
     { idModulo: 'ADM10', label: 'Cursos', path: '/cursos', icon: '▤' },
     { idModulo: 'ADM11', label: 'Profesores', path: '/profesores', icon: '♙' },
     { idModulo: 'ADM12', label: 'Periodos', path: '/periodos', icon: '▤' },
+    { idModulo: 'ADM13', label: 'Grupos', path: '/grupos', icon: '\u25a4' },
+    { idModulo: 'ADM23', label: 'Bitacoras', path: '/bitacoras', icon: '\u25a4' },
     { idModulo: 'ADM22', label: 'Notificaciones', path: '/notificaciones', icon: '▤' },
     { idModulo: 'ADM19', label: 'Listados de estudiantes', path: '/listados-estudiantes', icon: '▤' },
     { idModulo: 'ADM18', label: 'Historial académico', path: '/historial-academico', icon: '▤' },
@@ -53,7 +57,7 @@ const adminMenu = [
 
 const rutasCriticas = new Set([
     '/inicio', '/instituciones', '/parametros', '/roles', '/usuarios', '/expedientes', '/modulos',
-    '/carreras', '/cursos', '/profesores', '/periodos', '/notificaciones', '/notas',
+    '/carreras', '/cursos', '/profesores', '/periodos', '/grupos', '/bitacoras', '/notificaciones', '/notas',
     '/estudiante', '/estudiante/expediente', '/estudiante/prematricula', '/estudiante/perfil', '/perfil'
 ])
 
@@ -157,7 +161,7 @@ function roleOf(user) {
 
 function permitePerfil(modulo, rol, perfil = 'ADMINISTRADOR') {
     if (modulo === 'ADM18') return rol === 'ADMINISTRADOR' || rol === 'PROFESOR'
-    return rol === perfil
+    return Array.isArray(perfil) ? perfil.includes(rol) : rol === perfil
 }
 
 function AdminPage({ title, children, modulo, perfil }) {
@@ -205,7 +209,7 @@ function AdminPage({ title, children, modulo, perfil }) {
             breadcrumbItems={[{ label: 'Inicio', path: '/inicio' }, { label: title }]}
             user={{ ...user, rol: user.nombreRol || user.idRol }}
             menuItems={[{ label: 'Inicio', path: '/inicio', icon: '⌂' },
-                ...adminMenu.filter(item => permitePerfil(item.idModulo, role, item.idModulo === 'ADM17' ? 'PROFESOR' : 'ADMINISTRADOR') &&
+                ...adminMenu.filter(item => permitePerfil(item.idModulo, role, item.idModulo === 'ADM17' ? 'PROFESOR' : item.idModulo === 'ADM13' ? ['ADMINISTRADOR', 'PROFESOR'] : 'ADMINISTRADOR') &&
                     modulos.some(modulo => modulo.idModulo === item.idModulo))
                     .map(item => ({ ...item, label: modulos.find(m => m.idModulo === item.idModulo)?.nombreModulo || item.label }))
                     .sort((a, b) => (modulos.find(m => m.idModulo === a.idModulo)?.orden ?? 0) - (modulos.find(m => m.idModulo === b.idModulo)?.orden ?? 0))]}
@@ -344,6 +348,8 @@ export default function AppRoutes() {
                     <Route path="/carreras" element={<AdminPage title="Carreras" modulo="ADM9" perfil="ADMINISTRADOR">{({ cliente }) => <Carreras cliente={cliente} />}</AdminPage>} />
                     <Route path="/cursos" element={<AdminPage title="Cursos" modulo="ADM10" perfil="ADMINISTRADOR">{({ cliente }) => <Cursos cliente={cliente} />}</AdminPage>} />
                     <Route path="/profesores" element={<AdminPage title="Profesores" modulo="ADM11" perfil="ADMINISTRADOR">{({ cliente }) => <Profesores cliente={cliente} />}</AdminPage>} />
+                    <Route path="/bitacoras" element={<AdminPage title="Bitacoras" modulo="ADM23" perfil="ADMINISTRADOR">{({ cliente }) => <Bitacoras cliente={cliente} />}</AdminPage>} />
+                    <Route path="/grupos" element={<AdminPage title="Grupos" modulo="ADM13" perfil={["ADMINISTRADOR", "PROFESOR"]}>{({ cliente, usuario }) => <Grupos cliente={cliente} usuario={usuario} />}</AdminPage>} />
                     <Route path="/periodos" element={<AdminPage title="Periodos" modulo="ADM12" perfil="ADMINISTRADOR">{({ cliente }) => <Periodos cliente={cliente} />}</AdminPage>} />
                     <Route path="/notificaciones" element={<AdminPage title="Notificaciones" modulo="ADM22" perfil="ADMINISTRADOR">{({ cliente }) => <Notificaciones cliente={cliente} />}</AdminPage>} />
                 </Route>
