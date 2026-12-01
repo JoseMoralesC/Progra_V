@@ -62,6 +62,27 @@ htmlcov/
 test-output/
 tests-output/
 
+# Automated test sources and personal test fixtures
+**/tests/
+**/test/
+**/*Tests/
+**/*Test/
+**/*_test.*
+**/*-test.*
+
+# AI-generated and assistant work products
+.codex/
+.ai/
+ai/
+ia/
+**/ai/
+**/ia/
+**/*ai-generated*/
+**/*ia-generada*/
+**/generated/
+**/artifacts/
+**/prompts/
+
 # IDE files
 **/.vscode/
 !/.vscode/
@@ -91,6 +112,62 @@ Desktop.ini
 outputs/
 services/
 tarea-corta-3-llms-agentes/
+
+# =========================================================
+# Pruebas automatizadas con IA, artefactos y herramientas de IA
+# =========================================================
+# Directorios de pruebas con IA y suites generadas
+[Aa][Ii]-[Tt]ests/
+[Aa][Ii]_[Tt]ests/
+[Tt]ests-[Aa][Ii]/
+[Tt]ests_[Aa][Ii]/
+automated-ai-tests/
+automated_ai_tests/
+ai-testing/
+ai_testing/
+**/ai-generated/
+**/ai_generated/
+**/tests/ai/
+**/test/ai/
+
+# Resultados, reportes y evaluaciones de IA
+evals/
+evaluations/
+ai-results/
+ai_results/
+ai-output/
+ai_output/
+ai-cache/
+ai_cache/
+*.ai-test*
+*.ai-eval*
+*.ai-report*
+*.ai-log*
+*.ai.json
+
+# Prompts y plantillas para IA
+prompts/
+.prompts/
+*.prompt
+*.prompt.*
+prompt_*.txt
+prompt_*.json
+
+# Asistentes, agentes y entornos de IA (Cursor, Copilot, Gemini, Claude, etc.)
+.cursor/
+.cursorrules
+*.cursorrules
+.copilot/
+.gemini/
+.antigravity/
+.claude/
+.chatgpt/
+.aide/
+.openai/
+.anthropic/
+.continue/
+.cline/
+.roo/
 
 # Scripts locales y archivos de lote (.bat)
 *.bat

@@ -87,7 +87,8 @@ export function Expedientes({ cliente }) {
             setCantones(datos)
         }).catch(e => { if (consulta === secuenciaCantones.current) setErrorCantones(e.message) })
             .finally(() => { if (consulta === secuenciaCantones.current) setCargandoCantones(false) })
-        return () => { if (consulta === secuenciaCantones.current) secuenciaCantones.current++ }
+        const seqC = secuenciaCantones
+        return () => { if (consulta === seqC.current) seqC.current++ }
     }, [api, formulario?.provinciaId, intentoCantones])
 
     useEffect(() => {
@@ -104,7 +105,8 @@ export function Expedientes({ cliente }) {
             setDistritos(datos)
         }).catch(e => { if (consulta === secuenciaDistritos.current) setErrorDistritos(e.message) })
             .finally(() => { if (consulta === secuenciaDistritos.current) setCargandoDistritos(false) })
-        return () => { if (consulta === secuenciaDistritos.current) secuenciaDistritos.current++ }
+        const seqD = secuenciaDistritos
+        return () => { if (consulta === seqD.current) seqD.current++ }
     }, [api, formulario?.provinciaId, formulario?.cantonId, intentoDistritos])
 
     const filtrados = expedientes.filter(item => {

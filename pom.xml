@@ -6,6 +6,10 @@
     <artifactId>nuevo-avatar-java</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    </properties>
     <modules>
         <module>integracion</module>
         <module>NuevoAvatar.Usuario</module><module>NuevoAvatar.Institucion</module>
