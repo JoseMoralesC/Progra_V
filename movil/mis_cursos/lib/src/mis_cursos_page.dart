@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import 'mis_cursos_api.dart';
 
 class MisCursosPage extends StatefulWidget {
-  const MisCursosPage({super.key, required this.api});
+  const MisCursosPage({super.key, required this.api, this.integrada = false});
 
   final MisCursosApi api;
+  final bool integrada;
 
   @override
   State<MisCursosPage> createState() => _MisCursosPageState();
@@ -50,6 +51,113 @@ class _MisCursosPageState extends State<MisCursosPage> {
 
   @override
   Widget build(BuildContext context) {
+    final cuerpo = SafeArea(
+      child: FutureBuilder<List<CursoMatriculado>>(
+        key: ObjectKey(widget.api),
+        future: _cursos,
+        builder: (context, estado) {
+          final cursos = estado.data ?? const <CursoMatriculado>[];
+          final buscando = _normalizar(_busqueda.text);
+          final visibles = cursos.where(
+            (curso) => _normalizar(
+              '${curso.nombre} ${curso.cursoId} ${curso.grupo} '
+              '${curso.profesor ?? ''}',
+            ).contains(buscando),
+          );
+          return RefreshIndicator(
+            onRefresh: _recargar,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              children: [
+                if (widget.integrada)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Mis cursos',
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Actualizar cursos',
+                        onPressed: _recargar,
+                        icon: const Icon(Icons.refresh_rounded),
+                      ),
+                    ],
+                  ),
+                Text(
+                  'Período actual',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                if (cursos.isNotEmpty)
+                  TextField(
+                    controller: _busqueda,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Buscar curso, grupo o profesor',
+                      border: const OutlineInputBorder(),
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _busqueda.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Limpiar búsqueda',
+                              onPressed: () => setState(_busqueda.clear),
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                    ),
+                  ),
+                const SizedBox(height: 12),
+                if (estado.connectionState == ConnectionState.waiting)
+                  const LinearProgressIndicator(
+                    semanticsLabel: 'Cargando cursos',
+                  ),
+                if (estado.hasError)
+                  _ErrorConsulta(error: estado.error!, reintentar: _recargar)
+                else if (estado.hasData)
+                  if (visibles.isEmpty)
+                    _Mensaje(
+                      icono: cursos.isEmpty
+                          ? Icons.school_outlined
+                          : Icons.search_off_rounded,
+                      texto: cursos.isEmpty
+                          ? 'No tienes cursos matriculados en el período actual.'
+                          : 'No hay cursos que coincidan con la búsqueda.',
+                    )
+                  else
+                    for (final curso in visibles)
+                      Card(
+                        key: ValueKey(curso.id),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 8,
+                            horizontal: 16,
+                          ),
+                          leading: const Icon(Icons.menu_book_rounded),
+                          title: Text(curso.nombre),
+                          subtitle: Text(
+                            [
+                              curso.grupo,
+                              if (curso.profesor != null) curso.profesor!,
+                            ].join(' · '),
+                          ),
+                          trailing: const Icon(Icons.chevron_right_rounded),
+                          onTap: () => Navigator.of(context).push<void>(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  _DetalleCurso(api: widget.api, curso: curso),
+                            ),
+                          ),
+                        ),
+                      ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (widget.integrada) return cuerpo;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Mis cursos'),
@@ -61,98 +169,7 @@ class _MisCursosPageState extends State<MisCursosPage> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: FutureBuilder<List<CursoMatriculado>>(
-          key: ObjectKey(widget.api),
-          future: _cursos,
-          builder: (context, estado) {
-            final cursos = estado.data ?? const <CursoMatriculado>[];
-            final buscando = _normalizar(_busqueda.text);
-            final visibles = cursos.where(
-              (curso) => _normalizar(
-                '${curso.nombre} ${curso.cursoId} ${curso.grupo} '
-                '${curso.profesor ?? ''}',
-              ).contains(buscando),
-            );
-            return RefreshIndicator(
-              onRefresh: _recargar,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                children: [
-                  Text(
-                    'Período actual',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 12),
-                  if (cursos.isNotEmpty)
-                    TextField(
-                      controller: _busqueda,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        labelText: 'Buscar curso, grupo o profesor',
-                        border: const OutlineInputBorder(),
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _busqueda.text.isEmpty
-                            ? null
-                            : IconButton(
-                                tooltip: 'Limpiar búsqueda',
-                                onPressed: () => setState(_busqueda.clear),
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  if (estado.connectionState == ConnectionState.waiting)
-                    const LinearProgressIndicator(
-                      semanticsLabel: 'Cargando cursos',
-                    ),
-                  if (estado.hasError)
-                    _ErrorConsulta(error: estado.error!, reintentar: _recargar)
-                  else if (estado.hasData)
-                    if (visibles.isEmpty)
-                      _Mensaje(
-                        icono: cursos.isEmpty
-                            ? Icons.school_outlined
-                            : Icons.search_off_rounded,
-                        texto: cursos.isEmpty
-                            ? 'No tienes cursos matriculados en el período actual.'
-                            : 'No hay cursos que coincidan con la búsqueda.',
-                      )
-                    else
-                      for (final curso in visibles)
-                        Card(
-                          key: ValueKey(curso.id),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 16,
-                            ),
-                            leading: const Icon(Icons.menu_book_rounded),
-                            title: Text(curso.nombre),
-                            subtitle: Text(
-                              [
-                                curso.grupo,
-                                if (curso.profesor != null) curso.profesor!,
-                              ].join(' · '),
-                            ),
-                            trailing: const Icon(Icons.chevron_right_rounded),
-                            onTap: () => Navigator.of(context).push<void>(
-                              MaterialPageRoute(
-                                builder: (_) => _DetalleCurso(
-                                  api: widget.api,
-                                  curso: curso,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
+      body: cuerpo,
     );
   }
 }
