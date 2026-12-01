@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nuevo_avatar_mis_cursos/mis_cursos.dart';
 
 import 'destino_pendiente.dart';
 import 'mensajes.dart';
@@ -17,6 +18,26 @@ class PlantillaMovil extends StatefulWidget {
 
 class _PlantillaMovilState extends State<PlantillaMovil> {
   int _seleccion = 0;
+  late MisCursosApi _misCursos;
+
+  @override
+  void initState() {
+    super.initState();
+    _conectarCursos();
+  }
+
+  @override
+  void didUpdateWidget(covariant PlantillaMovil oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sesion != widget.sesion) _conectarCursos();
+  }
+
+  void _conectarCursos() {
+    _misCursos = MisCursosApi(
+      gateway: widget.sesion.gateway,
+      getAutorizado: widget.sesion.consultarAcademico,
+    );
+  }
 
   static const _destinos = <DestinoMovil>[
     DestinoMovil('Inicio', Icons.home_outlined, Icons.home),
@@ -36,9 +57,11 @@ class _PlantillaMovilState extends State<PlantillaMovil> {
             tooltip: 'Cerrar sesi\u00f3n',
             icon: const Icon(Icons.logout),
             onPressed: () async {
-              final confirmar = await confirmarAccion(context,
-                  titulo: 'Cerrar sesi\u00f3n',
-                  mensaje: '\u00bfDeseas cerrar la sesi\u00f3n?');
+              final confirmar = await confirmarAccion(
+                context,
+                titulo: 'Cerrar sesi\u00f3n',
+                mensaje: '\u00bfDeseas cerrar la sesi\u00f3n?',
+              );
               if (confirmar) await widget.sesion.salir();
             },
           ),
@@ -53,14 +76,15 @@ class _PlantillaMovilState extends State<PlantillaMovil> {
         ),
       ),
       body: SafeArea(
-        child: _seleccion == 0
-            ? InicioResumen(
-                sesion: widget.sesion,
-                abrirSeccion: (indice) => setState(() => _seleccion = indice))
-            : _seleccion == 4
-                ? Expediente(sesion: widget.sesion)
-                : DestinoPendiente(
-                    titulo: destino.titulo, icono: destino.icono),
+        child: switch (_seleccion) {
+          0 => InicioResumen(
+            sesion: widget.sesion,
+            abrirSeccion: (indice) => setState(() => _seleccion = indice),
+          ),
+          1 => MisCursosPage(api: _misCursos, integrada: true),
+          4 => Expediente(sesion: widget.sesion),
+          _ => DestinoPendiente(titulo: destino.titulo, icono: destino.icono),
+        },
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _seleccion,

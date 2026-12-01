@@ -148,36 +148,45 @@ class Sesion extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<dynamic> solicitarExpediente(String ruta,
-      {Map<String, dynamic>? cambios}) async {
-    final esExpediente = ruta == '/gateway/expediente/propio';
-    final esDireccion = RegExp(
-            r'^/gateway/carga/direccion/(provincias|cantones/[0-9]+|distritos/[0-9]+/[0-9]+)$')
-        .hasMatch(ruta);
-    if ((!esExpediente && !esDireccion) || (cambios != null && !esExpediente)) {
-      throw const ErrorSesion('La ruta solicitada no est\u00e1 disponible.');
+  Uri get gateway => _uri('/');
+
+  Future<http.Response> consultarAcademico(Uri uri) {
+    const rutas = {
+      '/gateway/mat/matricula/propia',
+      '/gateway/mat/obtenernotas/propias',
+      '/gateway/mat/historialacademico/propio',
+    };
+    if (!rutas.contains(uri.path)) {
+      throw const ErrorSesion('La ruta académica no está disponible.');
     }
+    final destino = _uri(uri.path)
+        .replace(query: uri.hasQuery ? uri.query : null);
+    return _solicitarConSesion(
+      (tokens) => _enviar(
+        () => _cliente.get(
+          destino,
+          headers: _cabeceras({'Authorization': 'Bearer ${tokens.acceso}'}),
+        ),
+      ),
+    );
+  }
+
+  Future<http.Response> _solicitarConSesion(
+    Future<http.Response> Function(Tokens) enviar,
+  ) async {
     final version = _version;
     var tokens = _tokens;
     if (tokens == null || !activa) {
-      throw const ErrorSesion('Inicia sesi\u00f3n nuevamente.',
-          noAutorizado: true);
+      throw const ErrorSesion(
+        'Inicia sesi\u00f3n nuevamente.',
+        noAutorizado: true,
+      );
     }
-    if (!tokens.vence
-        .isAfter(DateTime.now().add(const Duration(seconds: 30)))) {
+    if (!tokens.vence.isAfter(
+      DateTime.now().add(const Duration(seconds: 30)),
+    )) {
       tokens = await renovar();
     }
-    Future<http.Response> enviar(Tokens actual) {
-      final cabeceras = _cabeceras({
-        'Authorization': 'Bearer ${actual.acceso}',
-        if (cambios != null) 'Content-Type': 'application/json',
-      });
-      return cambios == null
-          ? _enviar(() => _cliente.get(_uri(ruta), headers: cabeceras))
-          : _enviar(() => _cliente.put(_uri(ruta),
-              headers: cabeceras, body: jsonEncode(cambios)));
-    }
-
     var respuesta = await enviar(tokens);
     if (respuesta.statusCode == 401 && version == _version) {
       final actual = _tokens;
@@ -187,82 +196,99 @@ class Sesion extends ChangeNotifier {
       respuesta = await enviar(tokens);
     }
     if (version != _version)
-      throw const ErrorSesion('La sesi\u00f3n cambi\u00f3.',
-          noAutorizado: true);
+      throw const ErrorSesion(
+        'La sesi\u00f3n cambi\u00f3.',
+        noAutorizado: true,
+      );
     if (respuesta.statusCode == 401) {
       await _borrar();
       aviso = 'La sesi\u00f3n venci\u00f3. Inicia sesi\u00f3n nuevamente.';
       notifyListeners();
       throw ErrorSesion(aviso!, noAutorizado: true);
     }
+    return respuesta;
+  }
+
+  Future<dynamic> solicitarExpediente(
+    String ruta, {
+    Map<String, dynamic>? cambios,
+  }) async {
+    final esExpediente = ruta == '/gateway/expediente/propio';
+    final esDireccion = RegExp(
+      r'^/gateway/carga/direccion/(provincias|cantones/[0-9]+|distritos/[0-9]+/[0-9]+)$',
+    ).hasMatch(ruta);
+    if ((!esExpediente && !esDireccion) || (cambios != null && !esExpediente)) {
+      throw const ErrorSesion('La ruta solicitada no est\u00e1 disponible.');
+    }
+    Future<http.Response> enviar(Tokens actual) {
+      final cabeceras = _cabeceras({
+        'Authorization': 'Bearer ${actual.acceso}',
+        if (cambios != null) 'Content-Type': 'application/json',
+      });
+      return cambios == null
+          ? _enviar(() => _cliente.get(_uri(ruta), headers: cabeceras))
+          : _enviar(
+              () => _cliente.put(
+                _uri(ruta),
+                headers: cabeceras,
+                body: jsonEncode(cambios),
+              ),
+            );
+    }
+
+    final respuesta = await _solicitarConSesion(enviar);
     if (respuesta.statusCode == 404)
       throw const ErrorSesion(
-          'No se encontr\u00f3 la informaci\u00f3n solicitada.');
+        'No se encontr\u00f3 la informaci\u00f3n solicitada.',
+      );
     if (respuesta.statusCode == 403)
       throw const ErrorSesion('No tienes permiso para esta operaci\u00f3n.');
     if (respuesta.statusCode == 409)
       throw const ErrorSesion(
-          'No se pudo confirmar el expediente asociado a tu cuenta.');
+        'No se pudo confirmar el expediente asociado a tu cuenta.',
+      );
     if (respuesta.statusCode == 400)
       throw const ErrorSesion(
-          'Revisa los tel\u00e9fonos y la direcci\u00f3n seleccionada.');
+        'Revisa los tel\u00e9fonos y la direcci\u00f3n seleccionada.',
+      );
     if (respuesta.statusCode < 200 || respuesta.statusCode >= 300) {
       throw const ErrorSesion(
-          'No se pudo consultar el servicio. Int\u00e9ntalo nuevamente.');
+        'No se pudo consultar el servicio. Int\u00e9ntalo nuevamente.',
+      );
     }
     try {
       return jsonDecode(utf8.decode(respuesta.bodyBytes));
     } on FormatException {
       throw const ErrorSesion(
-          'El servicio devolvi\u00f3 una respuesta inv\u00e1lida.');
+        'El servicio devolvi\u00f3 una respuesta inv\u00e1lida.',
+      );
     }
   }
 
   Future<List<dynamic>> obtenerPrematriculas() async {
-    final version = _version;
-    var tokens = _tokens;
-    if (tokens == null || !activa) {
-      throw const ErrorSesion('Inicia sesi\u00f3n nuevamente.',
-          noAutorizado: true);
-    }
-    if (!tokens.vence
-        .isAfter(DateTime.now().add(const Duration(seconds: 30)))) {
-      tokens = await renovar();
-    }
-    Future<http.Response> consultar(Tokens actual) =>
-        _enviar(() => _cliente.get(
-              _uri('/gateway/mat/prematricula/propio'),
-              headers: _cabeceras({'Authorization': 'Bearer ${actual.acceso}'}),
-            ));
-    var respuesta = await consultar(tokens);
-    if (respuesta.statusCode == 401 && version == _version) {
-      final actual = _tokens;
-      tokens = actual != null && actual.acceso != tokens.acceso
-          ? actual
-          : await renovar();
-      respuesta = await consultar(tokens);
-    }
-    if (version != _version) {
-      throw const ErrorSesion('La sesi\u00f3n cambi\u00f3.',
-          noAutorizado: true);
-    }
-    if (respuesta.statusCode == 401) {
-      await _borrar();
-      aviso = 'La sesi\u00f3n venci\u00f3. Inicia sesi\u00f3n nuevamente.';
-      notifyListeners();
-      throw ErrorSesion(aviso!, noAutorizado: true);
-    }
+    final respuesta = await _solicitarConSesion(
+      (tokens) => _enviar(
+        () => _cliente.get(
+          _uri('/gateway/mat/prematricula/propio'),
+          headers: _cabeceras({'Authorization': 'Bearer ${tokens.acceso}'}),
+        ),
+      ),
+    );
     if (respuesta.statusCode < 200 || respuesta.statusCode >= 300) {
       throw const ErrorSesion(
-          'No se pudieron consultar las prematr\u00edculas.');
+        'No se pudieron consultar las prematr\u00edculas.',
+      );
     }
     try {
       final datos = jsonDecode(respuesta.body);
       if (datos is List && datos.every((item) => item is Map<String, dynamic>))
         return datos;
-    } on FormatException {/* Respuesta inv\u00e1lida. */}
+    } on FormatException {
+      /* Respuesta inv\u00e1lida. */
+    }
     throw const ErrorSesion(
-        'El servicio devolvi\u00f3 una respuesta inv\u00e1lida.');
+      'El servicio devolvi\u00f3 una respuesta inv\u00e1lida.',
+    );
   }
 
   Future<String> _identidad(Tokens tokens) async {
