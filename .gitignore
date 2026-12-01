@@ -48,6 +48,16 @@ htmlcov/
 .tox/
 .nox/
 
+# Automated test sources and local fixtures
+**/test/
+**/tests/
+**/*Test/
+**/*Tests/
+**/*_test.*
+**/*-test.*
+**/*.test.*
+**/*.spec.*
+
 # Generic test output directories
 test-output/
 tests-output/

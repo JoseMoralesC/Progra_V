@@ -1,4 +1,5 @@
 ﻿using Dapper;
+using System.Data;
 using NuevoAvatar.Grupo.Nuevo.Entities;
 using GrupoEntity = NuevoAvatar.Grupo.Nuevo.Entities.Grupo;
 
@@ -28,7 +29,8 @@ public class GrupoRepository : IGrupoRepository
         using var connection = _connectionFactory.CreateConnection();
 
         connection.Open();
-        using var tx = connection.BeginTransaction();
+        using var tx = connection.BeginTransaction(IsolationLevel.Serializable);
+        await ValidarUnicidad(connection, tx, grupo, null);
         var id = await connection.ExecuteScalarAsync<int>(sql, grupo, tx);
         await auditoria.Registrar(connection, tx, "Creación de grupo", null, new { GrupoId = id, grupo });
         tx.Commit();
@@ -37,7 +39,7 @@ public class GrupoRepository : IGrupoRepository
 
     public async Task<bool> ModificarAsync(
         int grupoId,
-        GrupoRequest grupo)
+        GrupoRequest grupo, int? profesorId = null)
     {
         const string sql = """
             UPDATE academico.Grupo
@@ -48,7 +50,7 @@ public class GrupoRepository : IGrupoRepository
                 Horario = @Horario,
                 Cupo = @Cupo,
                 PeriodoId = @PeriodoId
-            WHERE GrupoId = @GrupoId;
+            WHERE GrupoId = @GrupoId AND (@ProfesorRestringido IS NULL OR ProfesorId = @ProfesorRestringido);
             """;
 
         using var connection = _connectionFactory.CreateConnection();
@@ -56,6 +58,7 @@ public class GrupoRepository : IGrupoRepository
         var parametros = new
         {
             GrupoId = grupoId,
+            ProfesorRestringido = profesorId,
             grupo.NumeroGrupo,
             grupo.CursoId,
             grupo.ProfesorId,
@@ -65,7 +68,8 @@ public class GrupoRepository : IGrupoRepository
         };
 
         connection.Open();
-        using var tx = connection.BeginTransaction();
+        using var tx = connection.BeginTransaction(IsolationLevel.Serializable);
+        await ValidarUnicidad(connection, tx, grupo, grupoId);
         var anterior = await connection.QuerySingleOrDefaultAsync<GrupoEntity>("SELECT * FROM academico.Grupo WITH (UPDLOCK) WHERE GrupoId=@grupoId", new { grupoId }, tx);
         var filasAfectadas = await connection.ExecuteAsync(
             sql,
@@ -77,11 +81,25 @@ public class GrupoRepository : IGrupoRepository
         return filasAfectadas > 0;
     }
 
-    public async Task<bool> EliminarAsync(int grupoId)
+    private static async Task ValidarUnicidad(IDbConnection connection, IDbTransaction tx, GrupoRequest grupo, int? grupoId)
+    {
+        const string sql = """
+            SELECT COUNT(*) FROM academico.Grupo WITH (UPDLOCK, HOLDLOCK)
+            WHERE NumeroGrupo = @NumeroGrupo AND CursoId = @CursoId AND PeriodoId = @PeriodoId
+              AND (@GrupoId IS NULL OR GrupoId <> @GrupoId)
+            """;
+        var existe = await connection.ExecuteScalarAsync<int>(sql, new {
+            grupo.NumeroGrupo, grupo.CursoId, grupo.PeriodoId, GrupoId = grupoId
+        }, tx);
+        if (existe > 0)
+            throw new ArgumentException("Ya existe ese número de grupo para el curso y periodo seleccionados.");
+    }
+
+    public async Task<bool> EliminarAsync(int grupoId, int? profesorId = null)
     {
         const string sql = """
             DELETE FROM academico.Grupo
-            WHERE GrupoId = @GrupoId;
+            WHERE GrupoId = @GrupoId AND (@ProfesorRestringido IS NULL OR ProfesorId = @ProfesorRestringido);
             """;
 
         using var connection = _connectionFactory.CreateConnection();
@@ -91,7 +109,7 @@ public class GrupoRepository : IGrupoRepository
         var anterior = await connection.QuerySingleOrDefaultAsync<GrupoEntity>("SELECT * FROM academico.Grupo WITH (UPDLOCK) WHERE GrupoId=@grupoId", new { grupoId }, tx);
         var filasAfectadas = await connection.ExecuteAsync(
             sql,
-            new { GrupoId = grupoId }, tx);
+            new { GrupoId = grupoId, ProfesorRestringido = profesorId }, tx);
 
         if (filasAfectadas > 0) await auditoria.Registrar(connection, tx, "Eliminación de grupo", anterior, null);
         tx.Commit();

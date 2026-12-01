@@ -26,6 +26,8 @@ public static class GrupoEndpoint
         HttpContext context)
     {
         var grupos = await service.ObtenerTodosAsync();
+        if (context.Items["profesorId"] is int profesorId)
+            grupos = grupos.Where(g => g.ProfesorId == profesorId);
 
         await RegistrarBitacoraAsync(
             seguridadService,
@@ -47,7 +49,7 @@ public static class GrupoEndpoint
 
         var grupo = await service.ObtenerPorIdAsync(grupoId);
 
-        if (grupo is null)
+        if (grupo is null || context.Items["profesorId"] is int profesorId && grupo.ProfesorId != profesorId)
             return Results.NotFound();
 
         await RegistrarBitacoraAsync(
@@ -64,6 +66,8 @@ public static class GrupoEndpoint
         ISeguridadService seguridadService,
         HttpContext context)
     {
+        if (context.Items["profesorId"] is int profesorId && request.ProfesorId != profesorId)
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
         try
         {
             var grupoId = await service.CrearAsync(request);
@@ -94,11 +98,17 @@ public static class GrupoEndpoint
             return Results.BadRequest(
                 "El identificador del grupo debe ser mayor que cero.");
 
+        var profesorId = context.Items["profesorId"] as int?;
+        if (profesorId is not null && request.ProfesorId != profesorId)
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        var existente = await service.ObtenerPorIdAsync(grupoId);
+        if (existente is null || profesorId is not null && existente.ProfesorId != profesorId)
+            return Results.NotFound();
         try
         {
             var actualizado = await service.ModificarAsync(
                 grupoId,
-                request);
+                request, profesorId);
 
             if (!actualizado)
                 return Results.NotFound();
@@ -126,7 +136,12 @@ public static class GrupoEndpoint
             return Results.BadRequest(
                 "El identificador del grupo debe ser mayor que cero.");
 
-        var eliminado = await service.EliminarAsync(grupoId);
+        var profesorId = context.Items["profesorId"] as int?;
+        var existente = await service.ObtenerPorIdAsync(grupoId);
+        if (existente is null || profesorId is not null && existente.ProfesorId != profesorId)
+            return Results.NotFound();
+        await NuevoAvatar.Integracion.IntegracionExtensions.ValidarEliminacion(context, "Grupo");
+        var eliminado = await service.EliminarAsync(grupoId, profesorId);
 
         if (!eliminado)
             return Results.NotFound();

@@ -40,6 +40,11 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["JWT_KEY"]))
     builder.Configuration["Jwt:Key"] = builder.Configuration["JWT_KEY"];
 }
 
+builder.Services.AddHttpClient("bitacora-autenticacion", client => {
+    client.BaseAddress = new Uri(ConfiguracionEntorno.Origen(builder.Configuration, "AUTENTICACION_BASE_URL"));
+    client.Timeout = TimeSpan.FromSeconds(8);
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>

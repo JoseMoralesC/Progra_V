@@ -17,8 +17,12 @@ public static class GrupoValidator
         if (grupo.ProfesorId <= 0)
             errors.Add("El profesor es requerido.");
 
-        if (string.IsNullOrWhiteSpace(grupo.Horario))
-            errors.Add("El horario es requerido.");
+        var horario = grupo.Horario?.Trim() ?? "";
+        var partes = horario.Split('-');
+        if (partes.Length != 2 ||
+            !TimeOnly.TryParseExact(partes[0].Trim(), "HH:mm", out var inicio) ||
+            !TimeOnly.TryParseExact(partes[1].Trim(), "HH:mm", out var fin) || inicio >= fin)
+            errors.Add("El horario debe tener el formato HH:mm-HH:mm y terminar después de iniciar.");
 
         if (grupo.Cupo <= 0)
             errors.Add("El cupo debe ser mayor que cero.");

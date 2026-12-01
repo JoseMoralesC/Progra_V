@@ -64,6 +64,8 @@ public static class GatewayApplication
             }
             return Results.Ok(context.Items[PermisosGateway.ClaveMenu]);
         }).WithMetadata(new AccesoGateway(["ADMINISTRADOR", "PROFESOR", "ESTUDIANTE"], ConsultarMenu: true));
+        app.MapGet("/gateway/auditoria/bitacoras", ResumenDashboard.ObtenerAuditoria)
+            .WithMetadata(new AccesoGateway(["ADMINISTRADOR"], "ADM23"));
         foreach (var ruta in CatalogoRutas.Todas)
         {
             var destino = Destino(builder.Configuration, ruta.Servicio);
