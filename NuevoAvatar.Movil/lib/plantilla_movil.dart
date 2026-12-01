@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+
+import 'destino_pendiente.dart';
+import 'mensajes.dart';
+import 'inicio_resumen.dart';
+import 'expediente.dart';
+import 'sesion.dart';
+
+class PlantillaMovil extends StatefulWidget {
+  const PlantillaMovil({super.key, required this.sesion});
+
+  final Sesion sesion;
+
+  @override
+  State<PlantillaMovil> createState() => _PlantillaMovilState();
+}
+
+class _PlantillaMovilState extends State<PlantillaMovil> {
+  int _seleccion = 0;
+
+  static const _destinos = <DestinoMovil>[
+    DestinoMovil('Inicio', Icons.home_outlined, Icons.home),
+    DestinoMovil('Mis cursos', Icons.menu_book_outlined, Icons.menu_book),
+    DestinoMovil('Matrícula', Icons.assignment_outlined, Icons.assignment),
+    DestinoMovil('Pagos', Icons.receipt_long_outlined, Icons.receipt_long),
+    DestinoMovil('Perfil', Icons.person_outline, Icons.person),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final destino = _destinos[_seleccion];
+    return Scaffold(
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: 'Cerrar sesi\u00f3n',
+            icon: const Icon(Icons.logout),
+            onPressed: () async {
+              final confirmar = await confirmarAccion(context,
+                  titulo: 'Cerrar sesi\u00f3n',
+                  mensaje: '\u00bfDeseas cerrar la sesi\u00f3n?');
+              if (confirmar) await widget.sesion.salir();
+            },
+          ),
+        ],
+        titleSpacing: 16,
+        title: Row(
+          children: [
+            Image.asset('assets/nuevo-avatar-logo.png', height: 36),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('Nuevo Avatar')),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: _seleccion == 0
+            ? InicioResumen(
+                sesion: widget.sesion,
+                abrirSeccion: (indice) => setState(() => _seleccion = indice))
+            : _seleccion == 4
+                ? Expediente(sesion: widget.sesion)
+                : DestinoPendiente(
+                    titulo: destino.titulo, icono: destino.icono),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _seleccion,
+        onDestinationSelected: (indice) => setState(() => _seleccion = indice),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        destinations: [
+          for (final item in _destinos)
+            NavigationDestination(
+              icon: Icon(item.icono),
+              selectedIcon: Icon(item.iconoSeleccionado),
+              label: item.titulo,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class DestinoMovil {
+  const DestinoMovil(this.titulo, this.icono, this.iconoSeleccionado);
+
+  final String titulo;
+  final IconData icono;
+  final IconData iconoSeleccionado;
+}

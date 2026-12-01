@@ -66,16 +66,17 @@ public static class CatalogoRutas
         rutas.Add(new("/gateway/admin/carga/instituciones", "/institucion", "Institucion", 8086, ["GET"], Admin));
         rutas.Add(new("/gateway/admin/carga/expedientes", "/expediente", "Expediente", 8084, ["GET"], Admin));
         rutas.Add(new("/gateway/admin/carga/carreras", "/carrera", "Carrera", 8088, ["GET"], Admin));
-        rutas.Add(new("/gateway/admin/carga/cursos", "/curso", "Curso", 5255, ["GET"], Admin));
+        rutas.Add(new("/gateway/admin/carga/cursos", "/curso", "Curso", 5255, ["GET"], ["ADMINISTRADOR", "PROFESOR"]));
         rutas.Add(new("/gateway/admin/carga/profesores", "/profesor/buscar", "Profesor", 8087, ["GET"], Admin));
-        rutas.Add(new("/gateway/admin/carga/periodos", "/periodo", "Periodo", 5262, ["GET"], Admin));
+        rutas.Add(new("/gateway/admin/carga/periodos", "/periodo", "Periodo", 5262, ["GET"], ["ADMINISTRADOR", "PROFESOR"]));
         rutas.Add(new("/gateway/admin/carga/notificaciones", "/notificar/historial", "Notificacion", 8095, ["GET"], Admin));
         foreach (var (recurso, servicio, puerto) in new[] {
             ("usuario", "Usuario", 8082), ("rol", "Rol", 5160), ("parametro", "Parametro", 5161),
             ("modulo", "Modulo", 5162), ("institucion", "Institucion", 8086), ("carrera", "Carrera", 8088),
             ("curso", "Curso", 5255), ("profesor", "Profesor", 8087), ("periodo", "Periodo", 5262),
-            ("grupo", "Grupo", 5256), ("expediente", "Expediente", 8084) })
+            ("expediente", "Expediente", 8084) })
             rutas.Add(new($"/gateway/admin/{recurso}", $"/{recurso}", servicio, puerto, Crud, Admin, true));
+        rutas.Add(new("/gateway/admin/grupo", "/grupo", "Grupo", 5256, Crud, ["ADMINISTRADOR", "PROFESOR"], true));
         // La variante con ID es administrativa. /gateway/menu sin ID se resuelve
         // localmente para la identidad autenticada y nunca acepta un rol del navegador.
         rutas.Add(new("/gateway/menu", "/modulo/menu", "Modulo", 5162, ["GET"], Admin, true));

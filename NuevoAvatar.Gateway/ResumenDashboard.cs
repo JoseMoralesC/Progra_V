@@ -34,6 +34,24 @@ public static class ResumenDashboard
         }
     }
 
+    public static async Task<IResult> ObtenerAuditoria(HttpContext context, IHttpClientFactory clientes)
+    {
+        if (context.Items["sesion"] is not SesionActual sesion || sesion.Rol != "ADMINISTRADOR" ||
+            context.Items[PermisosGateway.ClaveMenu] is not List<ModuloPermitido> menu)
+            return Results.StatusCode(StatusCodes.Status403Forbidden);
+        try {
+            context.Response.Headers.CacheControl = "no-store";
+            var resultado = await HistorialAdministrador(context, clientes, menu);
+            if (resultado is Microsoft.AspNetCore.Http.HttpResults.Ok<HistorialBitacora>)
+                await context.RequestServices.GetRequiredService<NuevoAvatar.Integracion.IAuditoriaLocal>()
+                    .Registrar(sesion.UsuarioID, "El usuario consulta bitacora. Resultado: Exitoso");
+            return resultado;
+        } catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException or Microsoft.Data.SqlClient.SqlException or InvalidOperationException) {
+            context.RequestAborted.ThrowIfCancellationRequested();
+            return Results.Json(new { error = "No se pudo consultar la bitacora." }, statusCode: 503);
+        }
+    }
+
     private static async Task<IResult> HistorialAdministrador(HttpContext context, IHttpClientFactory clientes,
         List<ModuloPermitido> menu)
     {

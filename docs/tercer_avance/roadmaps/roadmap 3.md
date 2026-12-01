@@ -12,13 +12,13 @@ administrativa, el portal estudiantil y las siete historias moviles del PDF.
 La entrega final demuestra las **41 HU acumuladas**, incluidas las 20 de A2,
 sin contabilizar sus puntos otra vez como trabajo nuevo.
 
-| Persona | Historias nuevas A3 | Puntos nuevos | Total V2 |
-|---|---|---:|---:|
-| Jose | ADM13, ADM23, MOB0, MOB1, MOB2, MOB3 | 33 | 65 |
-| Ramses | ADM18, ADM19, WEB3, WEB6, WEB7, MOB6 | 30 | 60 |
-| Alejandro | ADM15, ADM16, WEB5, MOB5 | 32 | 60 |
-| Fabian | ADM14, ADM20, ADM21, WEB8, MOB4 | 25 | 55 |
-| Total | 21 historias completas | 120 | 240 |
+| Persona   | Historias nuevas A3                  | Puntos nuevos | Total V2 |
+| --------- | ------------------------------------ | ------------: | -------: |
+| Jose      | ADM13, ADM23, MOB0, MOB1, MOB2, MOB3 |            33 |       65 |
+| Ramses    | ADM18, ADM19, WEB3, WEB6, WEB7, MOB6 |            30 |       60 |
+| Alejandro | ADM15, ADM16, WEB5, MOB5             |            32 |       60 |
+| Fabian    | ADM14, ADM20, ADM21, WEB8, MOB4      |            25 |       55 |
+| Total     | 21 historias completas               |           120 |      240 |
 
 ## Flujos que se agregan
 
@@ -37,12 +37,12 @@ esto no agrega una tercera web ni extiende al estudiante permisos de profesor.
 
 ## Secuencia interna
 
-| Etapa | Trabajo y responsables | Condicion de salida |
-|---|---|---|
+| Etapa                     | Trabajo y responsables                                                                                                                          | Condicion de salida                                                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | 1. Contratos y base movil | Jose MOB0/MOB1 completo; Alejandro escritura y flujo completo de matricula movil; Fabian finanzas/prematricula movil; Ramses consultas propias. | Sesion movil real y contratos propios para todos los clientes. Resolver destinos implicitos antes de cerrar la navegacion. |
-| 2. Gestion y autoservicio | Jose ADM13/MOB2/MOB3; Alejandro ADM15/ADM16/WEB5/MOB5; Fabian ADM14/ADM20/ADM21/WEB8/MOB4. | Inscripcion y operaciones financieras coherentes, con datos propios y casos negativos. |
-| 3. Consultas y auditoria | Ramses ADM18/ADM19/WEB3/WEB6/WEB7/MOB6; Jose ADM23. | Promedios comprobables, filtros/exportaciones y trazabilidad financiera/academica. |
-| 4. Regresion y entrega | Cada responsable y su revisor de apoyo. | Matriz de las 41 HU acumuladas, demostracion integrada y paquete documental final. |
+| 2. Gestion y autoservicio | Jose ADM13/MOB2/MOB3; Alejandro ADM15/ADM16/WEB5/MOB5; Fabian ADM14/ADM20/ADM21/WEB8/MOB4.                                                      | Inscripcion y operaciones financieras coherentes, con datos propios y casos negativos.                                     |
+| 3. Consultas y auditoria  | Ramses ADM18/ADM19/WEB3/WEB6/WEB7/MOB6; Jose ADM23.                                                                                             | Promedios comprobables, filtros/exportaciones y trazabilidad financiera/academica.                                         |
+| 4. Regresion y entrega    | Cada responsable y su revisor de apoyo.                                                                                                         | Matriz de las 41 HU acumuladas, demostracion integrada y paquete documental final.                                         |
 
 Las etapas pueden solaparse mediante contratos acordados. Las pruebas de cada
 plataforma permanecen separadas aunque se reutilicen calculos o componentes.
