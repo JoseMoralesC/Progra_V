@@ -56,8 +56,17 @@ public class NotasController {
             @RequestParam String identificacionEstudiante,
             @RequestParam @Positive Integer cursoId,
             @RequestParam @Positive Integer grupoId) {
-        acceso.consulta(cursoId, grupoId);
+        acceso.consultaHistorial(cursoId, grupoId);
         return servicio.obtenerNotas(identificacionEstudiante, cursoId, grupoId);
+    }
+
+    @GetMapping("/obtenernotas/propias")
+    public List<NotaResponse> obtenerNotasPropias(
+            @RequestParam @Positive Integer cursoId,
+            @RequestParam @Positive Integer grupoId) {
+        var sesion = acceso.estudiante();
+        acceso.matriculaPropia(cursoId, grupoId);
+        return servicio.obtenerNotas(sesion.identificacion(), cursoId, grupoId);
     }
 
     @GetMapping("/obtenernotasgrupo")

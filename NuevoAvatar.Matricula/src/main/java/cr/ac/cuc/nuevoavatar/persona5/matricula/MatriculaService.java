@@ -3,12 +3,16 @@ package cr.ac.cuc.nuevoavatar.persona5.matricula;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import cr.ac.cuc.nuevoavatar.persona5.academico.CursoRepository;
 import cr.ac.cuc.nuevoavatar.persona5.academico.Grupo;
 import cr.ac.cuc.nuevoavatar.persona5.academico.GrupoRepository;
 import cr.ac.cuc.nuevoavatar.persona5.academico.Periodo;
 import cr.ac.cuc.nuevoavatar.persona5.academico.PeriodoRepository;
+import cr.ac.cuc.nuevoavatar.persona5.seguridad.SeguridadClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,17 +26,19 @@ public class MatriculaService {
     private final GrupoRepository grupos;
     private final PeriodoRepository periodos;
     private final cr.ac.cuc.nuevoavatar.integracion.DatosRemotos datos;
+    private final SeguridadClient seguridad;
 
     public MatriculaService(
             MatriculaRepository matriculas,
             CursoRepository cursos,
             GrupoRepository grupos,
-            PeriodoRepository periodos, cr.ac.cuc.nuevoavatar.integracion.DatosRemotos datos) {
+            PeriodoRepository periodos, cr.ac.cuc.nuevoavatar.integracion.DatosRemotos datos, SeguridadClient seguridad) {
         this.matriculas = matriculas;
         this.cursos = cursos;
         this.grupos = grupos;
         this.periodos = periodos;
         this.datos = datos;
+        this.seguridad = seguridad;
     }
 
     @Transactional
@@ -78,6 +84,38 @@ public class MatriculaService {
             .stream()
             .map(MatriculaResponse::desde)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MatriculaResponse> listarPropias(String token, String usuario, boolean periodoActual) {
+        var sesion = seguridad.obtenerSesion(token);
+        if (!sesion.usuarioID().equalsIgnoreCase(usuario)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La identidad de sesión no coincide con el token");
+        }
+        if (!"ESTUDIANTE".equalsIgnoreCase(sesion.rol()) || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La operación requiere el rol ESTUDIANTE");
+        }
+        Set<Integer> periodosVigentes = periodoActual
+                ? periodos.filtrar(Map.of()).stream().filter(this::periodoActivo)
+                        .map(Periodo::getId).collect(Collectors.toSet())
+                : Set.of();
+        if (periodoActual && periodosVigentes.isEmpty()) return List.of();
+        return matriculas.findByIdentificacionEstudianteAndEstadoOrderByPeriodoIdDescFechaMatriculaDesc(
+                sesion.identificacion().trim(), Matricula.ACTIVA).stream()
+                .filter(matricula -> !periodoActual || periodosVigentes.contains(matricula.getPeriodoId()))
+                .map(matricula -> {
+                    var curso = datos.buscar("Curso", "Curso", "CursoId", matricula.getCursoId()).orElse(java.util.Map.of());
+                    var grupo = datos.buscar("Grupo", "Grupo", "GrupoId", matricula.getGrupoId()).orElse(java.util.Map.of());
+                    String nombre = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(curso, "Nombre");
+                    Integer numero = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.valor(grupo, "NumeroGrupo") instanceof Number n ? n.intValue() : null;
+                    String horario = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(grupo, "Horario");
+                    String profesor = cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.valor(grupo, "ProfesorId") instanceof Number id
+                            ? datos.buscar("Profesor", "Profesor", "ProfesorId", id.intValue())
+                                    .map(fila -> cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.texto(fila, "NombreCompleto"))
+                                    .orElse(null)
+                            : null;
+                    return MatriculaResponse.desde(matricula, nombre, numero, horario, profesor);
+                }).toList();
     }
 
     private Matricula buscarO404(Integer id) {

@@ -16,6 +16,15 @@ public static class AuditoriaInterfaz
         "/perfil"
     };
 
+    public static async Task<IResult> RegistrarExportacion(HttpContext context, string modulo, string formato)
+    {
+        if (formato is not ("csv" or "pdf")) return Results.BadRequest();
+        if (context.Items["sesion"] is not SesionActual sesion) return Results.Unauthorized();
+        await context.RequestServices.GetRequiredService<NuevoAvatar.Integracion.IAuditoriaLocal>()
+            .Registrar(sesion.UsuarioID, $"{modulo}: solicitud de exportación {formato.ToUpperInvariant()}");
+        return Results.NoContent();
+    }
+
     public static async Task<IResult> Registrar(EventoInterfazRequest evento, HttpContext context,
         IHttpClientFactory clientes)
     {

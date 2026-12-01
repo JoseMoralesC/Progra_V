@@ -1,0 +1,12 @@
+name: nuevo_avatar_mis_cursos
+description: Consulta estudiantil de cursos, notas e historial para Nuevo Avatar.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.3.0

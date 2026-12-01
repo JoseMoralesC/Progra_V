@@ -9,7 +9,11 @@ public record MatriculaResponse(
     Integer grupoId,
     Integer periodoId,
     String estado,
-    LocalDateTime fechaMatricula
+    LocalDateTime fechaMatricula,
+    String cursoNombre,
+    Integer numeroGrupo,
+    String horario,
+    String profesorNombre
 ) {
     public static MatriculaResponse desde(Matricula matricula) {
         return new MatriculaResponse(
@@ -19,8 +23,14 @@ public record MatriculaResponse(
             matricula.getGrupoId(),
             matricula.getPeriodoId(),
             matricula.getEstado(),
-            matricula.getFechaMatricula()
+            matricula.getFechaMatricula(), null, null, null, null
         );
+    }
+
+    public static MatriculaResponse desde(Matricula matricula, String cursoNombre, Integer numeroGrupo, String horario, String profesorNombre) {
+        var base = desde(matricula);
+        return new MatriculaResponse(base.id(), base.identificacionEstudiante(), base.cursoId(), base.grupoId(),
+                base.periodoId(), base.estado(), base.fechaMatricula(), cursoNombre, numeroGrupo, horario, profesorNombre);
     }
 }
 

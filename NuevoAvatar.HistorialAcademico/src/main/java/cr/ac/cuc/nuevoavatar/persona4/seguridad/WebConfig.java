@@ -17,7 +17,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(java.util.Objects.requireNonNull(autorizacion)).addPathPatterns(
                 "/expediente", "/expediente/**",
                 "/prematricula", "/prematricula/**",
-                "/historialacademico", "/listadoestudiantes");
+                "/historialacademico", "/historialacademico/**", "/listadoestudiantes");
     }
 }
 
