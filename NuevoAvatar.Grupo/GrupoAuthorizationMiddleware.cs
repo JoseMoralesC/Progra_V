@@ -37,59 +37,27 @@ public class GrupoAuthorizationMiddleware
             return;
         }
 
-        var tokenValido = await seguridadService.ValidarTokenAsync(token);
-
-        if (!tokenValido)
+        SesionGrupo? sesion;
+        try { sesion = await seguridadService.ObtenerSesionAsync(token); }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsync("No autorizado");
+            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            await context.Response.WriteAsync("No se pudo comprobar la sesión.");
             return;
         }
-
+        if (sesion is null)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        if (sesion.Rol != "ADMINISTRADOR" && (sesion.Rol != "PROFESOR" || sesion.ProfesorId is null or <= 0))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
         context.Items["token"] = token;
-        context.Items["usuario"] = ObtenerUsuarioDelToken(token);
-
-        await NuevoAvatar.Integracion.IntegracionExtensions.ValidarEliminacion(context,"Grupo");
+        context.Items["usuario"] = sesion.UsuarioID;
+        context.Items["profesorId"] = sesion.Rol == "PROFESOR" ? sesion.ProfesorId : null;
         await _next(context);
-    }
-
-    private static string ObtenerUsuarioDelToken(string token)
-    {
-        try
-        {
-            var partes = token.Split('.');
-
-            if (partes.Length != 3)
-                return "desconocido";
-
-            var payload = partes[1];
-
-            var padding = 4 - (payload.Length % 4);
-
-            if (padding != 4)
-                payload += new string('=', padding);
-
-            payload = payload
-                .Replace('-', '+')
-                .Replace('_', '/');
-
-            var bytes = Convert.FromBase64String(payload);
-
-            using var document = JsonDocument.Parse(
-                Encoding.UTF8.GetString(bytes));
-
-            if (document.RootElement.TryGetProperty(
-                    "sub",
-                    out var sub))
-            {
-                return sub.GetString() ?? "desconocido";
-            }
-
-            return "desconocido";
-        }
-        catch
-        {
-            return "desconocido";
-        }
     }
 }

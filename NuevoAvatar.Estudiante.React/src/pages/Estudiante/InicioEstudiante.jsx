@@ -27,10 +27,11 @@ export default function InicioEstudiante() {
 
     useEffect(() => {
         mounted.current = true
+        const reqs = requestIds.current
         return () => {
             mounted.current = false
-            requestIds.current.expediente += 1
-            requestIds.current.prematriculas += 1
+            reqs.expediente += 1
+            reqs.prematriculas += 1
         }
     }, [])
 

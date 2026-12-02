@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import static cr.ac.cuc.nuevoavatar.persona5.seguridad.AutorizacionInterceptor.TOKEN_ATTRIBUTE;
+import static cr.ac.cuc.nuevoavatar.persona5.seguridad.AutorizacionInterceptor.USER_ATTRIBUTE;
 
 @Validated
 @RestController
@@ -53,6 +56,14 @@ public class MatriculaController {
             @RequestParam @Positive Integer cursoId,
             @RequestParam @Positive Integer grupoId) {
         return servicio.listarPorCursoYGrupo(cursoId, grupoId);
+    }
+
+    @GetMapping("/propia")
+    public List<MatriculaResponse> listarPropias(
+            @RequestParam(defaultValue = "false") boolean periodoActual,
+            @RequestAttribute(TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute(USER_ATTRIBUTE) String usuario) {
+        return servicio.listarPropias(token, usuario, periodoActual);
     }
 }
 

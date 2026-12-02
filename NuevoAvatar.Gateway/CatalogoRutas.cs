@@ -66,24 +66,27 @@ public static class CatalogoRutas
         rutas.Add(new("/gateway/admin/carga/instituciones", "/institucion", "Institucion", 8086, ["GET"], Admin));
         rutas.Add(new("/gateway/admin/carga/expedientes", "/expediente", "Expediente", 8084, ["GET"], Admin));
         rutas.Add(new("/gateway/admin/carga/carreras", "/carrera", "Carrera", 8088, ["GET"], Admin));
-        rutas.Add(new("/gateway/admin/carga/cursos", "/curso", "Curso", 5255, ["GET"], Admin));
+        rutas.Add(new("/gateway/admin/carga/cursos", "/curso", "Curso", 5255, ["GET"], ["ADMINISTRADOR", "PROFESOR"]));
         rutas.Add(new("/gateway/admin/carga/profesores", "/profesor/buscar", "Profesor", 8087, ["GET"], Admin));
-        rutas.Add(new("/gateway/admin/carga/periodos", "/periodo", "Periodo", 5262, ["GET"], Admin));
+        rutas.Add(new("/gateway/admin/carga/periodos", "/periodo", "Periodo", 5262, ["GET"], ["ADMINISTRADOR", "PROFESOR"]));
         rutas.Add(new("/gateway/admin/carga/notificaciones", "/notificar/historial", "Notificacion", 8095, ["GET"], Admin));
         foreach (var (recurso, servicio, puerto) in new[] {
             ("usuario", "Usuario", 8082), ("rol", "Rol", 5160), ("parametro", "Parametro", 5161),
             ("modulo", "Modulo", 5162), ("institucion", "Institucion", 8086), ("carrera", "Carrera", 8088),
             ("curso", "Curso", 5255), ("profesor", "Profesor", 8087), ("periodo", "Periodo", 5262),
-            ("grupo", "Grupo", 5256), ("expediente", "Expediente", 8084) })
+            ("expediente", "Expediente", 8084) })
             rutas.Add(new($"/gateway/admin/{recurso}", $"/{recurso}", servicio, puerto, Crud, Admin, true));
+        rutas.Add(new("/gateway/admin/grupo", "/grupo", "Grupo", 5256, Crud, ["ADMINISTRADOR", "PROFESOR"], true));
         // La variante con ID es administrativa. /gateway/menu sin ID se resuelve
         // localmente para la identidad autenticada y nunca acepta un rol del navegador.
         rutas.Add(new("/gateway/menu", "/modulo/menu", "Modulo", 5162, ["GET"], Admin, true));
         rutas.Add(new("/gateway/admin/user", "/usuario", "Usuario", 8082, Crud, Admin, true));
         foreach (var (recurso, servicio, puerto) in new[] {
             ("prematricula", "Prematricula", 8089), ("matricula", "Matricula", 8085),
-            ("historialacademico", "HistorialAcademico", 8090), ("listadoestudiantes", "ListadoEstudiantes", 8091) })
+            ("listadoestudiantes", "ListadoEstudiantes", 8091) })
             rutas.Add(new($"/gateway/mat/{recurso}", $"/{recurso}", servicio, puerto, Crud, Admin, true));
+        rutas.Add(new("/gateway/mat/historialacademico", "/historialacademico", "HistorialAcademico", 8090,
+            ["GET"], ["ADMINISTRADOR", "PROFESOR"]));
         foreach (var (recurso, servicio, puerto) in new[] {
             ("factura", "Factura", 8093), ("pago", "Pago", 8094), ("notificar", "Notificacion", 8095) })
             rutas.Add(new($"/gateway/fin/{recurso}", $"/{recurso}", servicio, puerto, Crud, Admin, true));
@@ -98,6 +101,11 @@ public static class CatalogoRutas
             ("obtenerdesglose", ["GET"]), ("obtenernotas", ["GET"]), ("obtenernotasgrupo", ["GET"]),
             ("profesor/grupos", ["GET"]) })
             rutas.Add(new($"/gateway/mat/{path}", $"/{path}", "Notas", 8092, verbos, Profesor));
+        rutas.Add(new("/gateway/mat/matricula/propia", "/matricula/propia", "Matricula", 8085,
+            ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
+        rutas.Add(new("/gateway/mat/obtenernotas/propias", "/obtenernotas/propias", "Notas", 8092,
+            ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
+        rutas.Add(new("/gateway/mat/historialacademico/propio", "/historialacademico/propio", "HistorialAcademico", 8090, ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
         return rutas;
     }
 }

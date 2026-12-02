@@ -224,3 +224,21 @@ export function cancelarPrematriculaPropia(id, accessToken) {
         headers: { Authorization: `Bearer ${accessToken}` }
     })
 }
+
+export function obtenerMatriculasPropias(accessToken) {
+    return request('/gateway/mat', '/matricula/propia', {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}
+
+export function obtenerNotasPropias(cursoId, grupoId, accessToken) {
+    return request('/gateway/mat', `/obtenernotas/propias?cursoId=${encodeURIComponent(cursoId)}&grupoId=${encodeURIComponent(grupoId)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}
+
+export function obtenerHistorialPropio(accessToken) {
+    return request('/gateway/mat', '/historialacademico/propio', {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}

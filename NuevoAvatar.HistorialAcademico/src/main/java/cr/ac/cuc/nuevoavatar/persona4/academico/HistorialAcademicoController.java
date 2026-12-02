@@ -22,5 +22,11 @@ public class HistorialAcademicoController {
             @RequestAttribute(USER_ATTRIBUTE) String usuario) {
         return servicio.obtener(tipoIdentificacion, identificacion, token, usuario);
     }
+
+    @GetMapping("/historialacademico/propio")
+    public List<HistorialAcademicoResponse> propio(@RequestAttribute(TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute(USER_ATTRIBUTE) String usuario) {
+        return servicio.propio(token, usuario);
+    }
 }
 

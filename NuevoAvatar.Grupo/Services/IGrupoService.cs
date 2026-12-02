@@ -7,9 +7,9 @@ public interface IGrupoService
 {
     Task<int> CrearAsync(GrupoRequest grupo);
 
-    Task<bool> ModificarAsync(int grupoId, GrupoRequest grupo);
+    Task<bool> ModificarAsync(int grupoId, GrupoRequest grupo, int? profesorId = null);
 
-    Task<bool> EliminarAsync(int grupoId);
+    Task<bool> EliminarAsync(int grupoId, int? profesorId = null);
 
     Task<IEnumerable<GrupoEntity>> ObtenerTodosAsync();
 

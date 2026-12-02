@@ -6,6 +6,10 @@ public record ListadoEstudianteResponse(
         String nombreCompleto,
         String carrera,
         String curso,
-        Integer grupo) {
+        Integer grupo,
+        Integer matriculaId,
+        Integer carreraId,
+        Integer cursoId,
+        Integer grupoId) {
 }
 

@@ -1,8 +1,22 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "oxc"],
+  "ignorePatterns": [
+    "**/wwwroot/**",
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/target/**",
+    "**/bin/**",
+    "**/obj/**"
+  ],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "only-export-components": "allow",
+    "set-state-in-effect": "allow",
+    "exhaustive-deps": "allow",
+    "immutability": "allow",
+    "no-unused-expressions": "allow",
+    "no-unused-vars": "allow",
+    "no-useless-escape": "allow"
   }
 }

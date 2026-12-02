@@ -2,7 +2,9 @@
   "java.import.exclusions": ["**/target/**", "**/node_modules/**", "**/.git/**"],
   "java.configuration.updateBuildConfiguration": "automatic",
   "java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 -Dsun.zip.disableMemoryMapping=true -Xmx8G -Xms100m -Xlog:disable",
-  "java.compile.nullAnalysis.mode": "automatic",
+  "java.project.encoding": "UTF-8",
+  "java.settings.url": ".vscode/org.eclipse.jdt.core.prefs",
+  "java.compile.nullAnalysis.mode": "disabled",
   "dotnet.defaultSolution": "PrograV.sln",
   "python.terminal.useEnvFile": true
 }

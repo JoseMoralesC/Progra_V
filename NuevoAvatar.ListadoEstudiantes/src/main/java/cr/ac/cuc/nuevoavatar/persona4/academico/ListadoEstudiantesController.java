@@ -16,6 +16,11 @@ public class ListadoEstudiantesController {
         this.servicio = servicio;
     }
 
+    @GetMapping("/listadoestudiantes/periodos")
+    public List<ListadoEstudiantesRepository.Periodo> periodos() {
+        return servicio.periodos();
+    }
+
     @GetMapping("/listadoestudiantes")
     public List<ListadoEstudianteResponse> obtener(@RequestParam Integer periodoId,
             @RequestAttribute(TOKEN_ATTRIBUTE) String token, @RequestAttribute(USER_ATTRIBUTE) String usuario) {

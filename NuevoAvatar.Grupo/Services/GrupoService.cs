@@ -28,7 +28,7 @@ public class GrupoService : IGrupoService
 
     public async Task<bool> ModificarAsync(
         int grupoId,
-        GrupoRequest grupo)
+        GrupoRequest grupo, int? profesorId = null)
     {
         var errors = GrupoValidator.Validate(grupo);
 
@@ -36,7 +36,7 @@ public class GrupoService : IGrupoService
             throw new ArgumentException(string.Join(" ", errors));
 
         await ValidarReferencias(grupo);
-        return await _repository.ModificarAsync(grupoId, grupo);
+        return await _repository.ModificarAsync(grupoId, grupo, profesorId);
     }
 
     private async Task ValidarReferencias(GrupoRequest grupo) {
@@ -44,9 +44,9 @@ public class GrupoService : IGrupoService
         await datos.Exigir("Profesor","Profesor","ProfesorId",grupo.ProfesorId);
         await datos.Exigir("Periodo","Periodo","PeriodoId",grupo.PeriodoId);
     }
-    public Task<bool> EliminarAsync(int grupoId)
+    public Task<bool> EliminarAsync(int grupoId, int? profesorId = null)
     {
-        return _repository.EliminarAsync(grupoId);
+        return _repository.EliminarAsync(grupoId, profesorId);
     }
 
     public Task<IEnumerable<GrupoEntity>> ObtenerTodosAsync()

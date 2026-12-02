@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import cr.ac.cuc.nuevoavatar.persona4.seguridad.BitacoraService;
+import cr.ac.cuc.nuevoavatar.persona4.seguridad.SeguridadClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,17 +17,40 @@ public class HistorialAcademicoService {
     private final HistorialAcademicoRepository repositorio;
     private final MatriculaNotasClient notas;
     private final BitacoraService bitacora;
+    private final SeguridadClient seguridad;
 
     public HistorialAcademicoService(HistorialAcademicoRepository repositorio,
-            MatriculaNotasClient notas, BitacoraService bitacora) {
+            MatriculaNotasClient notas, BitacoraService bitacora, SeguridadClient seguridad) {
         this.repositorio = repositorio;
         this.notas = notas;
         this.bitacora = bitacora;
+        this.seguridad = seguridad;
+    }
+
+    @Transactional(readOnly = true)
+    public List<HistorialAcademicoResponse> propio(String token, String usuario) {
+        var sesion = seguridad.obtenerSesion(token);
+        if (!sesion.usuarioID().equalsIgnoreCase(usuario) || !"ESTUDIANTE".equalsIgnoreCase(sesion.rol())
+                || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La operación requiere el rol ESTUDIANTE");
+        }
+        return obtener(sesion.tipoIdentificacion(), sesion.identificacion(), token, usuario, true, null);
     }
 
     @Transactional(readOnly = true)
     public List<HistorialAcademicoResponse> obtener(String tipo, String identificacion,
             String token, String usuario) {
+        var sesion = seguridad.obtenerSesion(token);
+        boolean administrador = "ADMINISTRADOR".equalsIgnoreCase(sesion.rol());
+        boolean profesor = "PROFESOR".equalsIgnoreCase(sesion.rol()) && sesion.profesorId() != null;
+        if (!sesion.usuarioID().equalsIgnoreCase(usuario) || (!administrador && !profesor)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Acceso al historial no autorizado");
+        }
+        return obtener(tipo, identificacion, token, usuario, false, profesor ? sesion.profesorId() : null);
+    }
+
+    private List<HistorialAcademicoResponse> obtener(String tipo, String identificacion,
+            String token, String usuario, boolean propio, Integer profesorId) {
         if (tipo == null || tipo.isBlank() || identificacion == null || identificacion.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El tipo y la identificacion del estudiante son obligatorios");
@@ -35,7 +59,7 @@ public class HistorialAcademicoService {
         if (!repositorio.existeEstudiante(tipo.trim(), numero)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El estudiante no existe con los datos indicados");
         }
-        var intentos = repositorio.obtenerIntentos(numero);
+        var intentos = repositorio.obtenerIntentos(numero, profesorId);
         var grupos = new HashSet<String>();
         for (var intento : intentos) {
             // MAT5 identifica el intento por curso/grupo; una ambiguedad no debe mezclar notas.
@@ -45,9 +69,12 @@ public class HistorialAcademicoService {
         }
         var resultado = new ArrayList<HistorialAcademicoResponse>();
         for (var intento : intentos) {
-            var calificaciones = notas.obtenerNotas(token, numero, intento.cursoId(), intento.grupoId());
+            var calificaciones = propio
+                    ? notas.obtenerNotasPropias(token, intento.cursoId(), intento.grupoId())
+                    : notas.obtenerNotas(token, numero, intento.cursoId(), intento.grupoId());
             resultado.add(new HistorialAcademicoResponse(intento.cursoId(), intento.nombreCurso(),
-                    acumular(intento.matriculaId(), calificaciones)));
+                    acumular(intento.matriculaId(), calificaciones), intento.matriculaId(), intento.periodoId(),
+                    intento.anio(), intento.numeroPeriodo()));
         }
         bitacora.consulta(token, usuario, "historial academico");
         return resultado;

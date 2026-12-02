@@ -2,10 +2,11 @@
 
 public interface ISeguridadService
 {
-    Task<bool> ValidarTokenAsync(string token);
+    Task<SesionGrupo?> ObtenerSesionAsync(string token);
 
     Task RegistrarBitacoraAsync(
         string token,
         string usuario,
         string descripcion);
 }
+public record SesionGrupo(string UsuarioID, string Rol, int? ProfesorId);

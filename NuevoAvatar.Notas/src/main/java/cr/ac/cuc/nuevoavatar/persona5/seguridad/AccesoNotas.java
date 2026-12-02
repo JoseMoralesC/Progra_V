@@ -30,6 +30,23 @@ public class AccesoNotas {
         return sesion;
     }
 
+    public SesionActual estudiante() {
+        Object identidad = request.getAttribute(AutorizacionInterceptor.SESSION_ATTRIBUTE);
+        if (!(identidad instanceof SesionActual sesion) || !"ESTUDIANTE".equals(sesion.rol())
+                || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
+            throw denegado();
+        }
+        return sesion;
+    }
+
+    public void matriculaPropia(Integer cursoId, Integer grupoId) {
+        SesionActual sesion = estudiante();
+        Matricula matricula = matriculas.findFirstByIdentificacionEstudianteAndCursoIdAndGrupoIdAndEstado(
+                sesion.identificacion().trim(), cursoId, grupoId, Matricula.ACTIVA).orElseThrow(AccesoNotas::denegado);
+        Grupo grupo = grupos.findById(grupoId).orElseThrow(AccesoNotas::denegado);
+        if (!grupo.getCursoId().equals(matricula.getCursoId())) throw denegado();
+    }
+
     public Grupo grupo(Integer grupoId) {
         SesionActual sesion = profesor();
         Grupo grupo = grupos.findById(grupoId).orElseThrow(AccesoNotas::denegado);
@@ -43,6 +60,18 @@ public class AccesoNotas {
         Grupo grupo = grupo(matricula.getGrupoId());
         if (!grupo.getCursoId().equals(matricula.getCursoId()) ||
                 !grupo.getPeriodoId().equals(matricula.getPeriodoId())) throw denegado();
+    }
+
+    public void consultaHistorial(Integer cursoId, Integer grupoId) {
+        Object identidad = request.getAttribute(AutorizacionInterceptor.SESSION_ATTRIBUTE);
+        if (identidad instanceof SesionActual sesion && "ADMINISTRADOR".equals(sesion.rol())
+                && "servicio".equals(request.getHeader("X-Auditoria-Contexto"))
+                && cr.ac.cuc.nuevoavatar.integracion.ConsultaAutomatica.esCargaDashboard(request, 200)) {
+            Grupo grupo = grupos.findById(grupoId).orElseThrow(AccesoNotas::denegado);
+            if (!grupo.getCursoId().equals(cursoId)) throw denegado();
+            return;
+        }
+        consulta(cursoId, grupoId);
     }
 
     public void consulta(Integer cursoId, Integer grupoId) {
