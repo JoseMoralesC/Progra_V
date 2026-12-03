@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 @Component
@@ -27,9 +28,21 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             HttpServletResponse response,
             Object handler) throws IOException {
         String autorizacion = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (autorizacion == null
-                || !autorizacion.regionMatches(true, 0, "Bearer ", 0, 7)
-                || !seguridad.validar(autorizacion)) {
+        boolean valido = false;
+        if (autorizacion != null && autorizacion.regionMatches(true, 0, "Bearer ", 0, 7)) {
+            try {
+                valido = seguridad.validar(autorizacion);
+            } catch (ResponseStatusException ex) {
+                if (ex.getStatusCode().value() != 503) throw ex;
+                response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.getWriter().write(
+                    "{\"status\":503,\"error\":\"Autenticación no disponible\"}"
+                );
+                return false;
+            }
+        }
+        if (!valido) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.getWriter().write(

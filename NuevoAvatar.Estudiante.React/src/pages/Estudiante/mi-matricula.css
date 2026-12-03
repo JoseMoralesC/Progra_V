@@ -1,0 +1,123 @@
+.mi-matricula {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.mi-matricula-paso {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.mi-matricula-seleccion {
+    display: grid;
+    gap: 18px;
+}
+
+.mi-matricula-grupos,
+.mi-matricula-registros {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.mi-matricula-grupo {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--glass-strong);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.mi-matricula-grupo.seleccionado {
+    outline: 2px solid var(--accent);
+    border-color: var(--accent);
+}
+
+.mi-matricula-grupo-titulo {
+    font-weight: 800;
+    font-size: 16px;
+}
+
+.mi-matricula-resumen,
+.mi-matricula-registro dl {
+    display: grid;
+    grid-template-columns: minmax(130px, .7fr) minmax(0, 1.3fr);
+    gap: 9px 16px;
+    margin: 18px 0;
+}
+
+.mi-matricula-resumen dt,
+.mi-matricula-registro dt {
+    color: var(--muted);
+    font-weight: 700;
+}
+
+.mi-matricula-resumen dd,
+.mi-matricula-registro dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.mi-matricula-acciones,
+.mi-matricula-listado-encabezado {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.mi-matricula-error {
+    color: var(--danger);
+}
+
+.mi-matricula-aviso {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    background: var(--glass-strong);
+}
+
+.mi-matricula-registro {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--glass-strong);
+}
+
+.mi-matricula-registro h4 {
+    margin: 0 0 12px;
+}
+
+.mi-matricula-listado {
+    display: grid;
+    gap: 16px;
+}
+
+@media (max-width: 700px) {
+    .mi-matricula-grupos,
+    .mi-matricula-registros {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mi-matricula-resumen,
+    .mi-matricula-registro dl {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .mi-matricula-resumen dd,
+    .mi-matricula-registro dd {
+        margin-bottom: 8px;
+    }
+}

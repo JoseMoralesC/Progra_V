@@ -11,6 +11,18 @@ public class Curso {
     @Column(name = "CursoId")
     private Integer id;
 
+    @Column(name = "CarreraId")
+    private Integer carreraId;
+
+    @Column(name = "Nivel")
+    private Integer nivel;
+
+    @Column(name = "Nombre")
+    private String nombre;
+
     public Integer getId() { return id; }
+    public Integer getCarreraId() { return carreraId; }
+    public Integer getNivel() { return nivel; }
+    public String getNombre() { return nombre; }
 }
 
