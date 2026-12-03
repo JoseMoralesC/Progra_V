@@ -6,6 +6,23 @@ import static cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.*;
 @Repository
 public class HistorialAcademicoRepository {
     private final DatosRemotos datos;
+    public record Alumno(String tipoIdentificacion, String identificacion, String nombre) {}
+
+    public List<Alumno> alumnosDelProfesor(Integer profesorId) {
+        var identificaciones = new LinkedHashSet<String>();
+        for (var grupo : datos.listar("Grupo", "Grupo", Map.of("ProfesorId", profesorId))) {
+            for (var matricula : datos.listar("Matricula", "Matricula",
+                    Map.of("GrupoId", entero(grupo, "GrupoId"), "Estado", "ACTIVA"))) {
+                identificaciones.add(texto(matricula, "IdentificacionEstudiante"));
+            }
+        }
+        return identificaciones.stream().map(id -> datos.buscar("Expediente", "Estudiante", "Identificacion", id))
+                .flatMap(Optional::stream)
+                .map(alumno -> new Alumno(texto(alumno, "TipoIdentificacion"),
+                        texto(alumno, "Identificacion"), texto(alumno, "NombreCompleto")))
+                .sorted(Comparator.comparing(Alumno::nombre, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(Alumno::identificacion)).toList();
+    }
     public HistorialAcademicoRepository(DatosRemotos datos){this.datos=datos;}
     public boolean existeEstudiante(String tipo,String id){return !datos.listar("Expediente","Estudiante",Map.of("Identificacion",id,"TipoIdentificacion",tipo)).isEmpty();}
     public List<Intento> obtenerIntentos(String id, Integer profesorId){

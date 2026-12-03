@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TablaReporte } from './TablaReporte.jsx'
 
 const columnas = [
@@ -10,7 +10,7 @@ const columnas = [
 ]
 const ruta = '/gateway/mat/historialacademico'
 
-export function HistorialAdministrativo({ cliente, auditarExportacion }) {
+export function HistorialAdministrativo({ cliente, auditarExportacion, esProfesor }) {
     const [tipo, setTipo] = useState('')
     const [identificacion, setIdentificacion] = useState('')
     const [anio, setAnio] = useState('')
@@ -18,6 +18,23 @@ export function HistorialAdministrativo({ cliente, auditarExportacion }) {
     const [filas, setFilas] = useState(null)
     const [cargando, setCargando] = useState(false)
     const [error, setError] = useState('')
+    const [alumnos, setAlumnos] = useState(null)
+    const [errorAlumnos, setErrorAlumnos] = useState('')
+    const [intento, setIntento] = useState(0)
+
+    useEffect(() => {
+        if (!esProfesor) return
+        let vigente = true
+        setAlumnos(null)
+        setErrorAlumnos('')
+        cliente.request(ruta + '/alumnos', { cache: 'no-store' })
+            .then(datos => { if (vigente) setAlumnos(datos) })
+            .catch(fallo => { if (vigente) setErrorAlumnos(fallo.message) })
+        return () => { vigente = false }
+    }, [cliente, esProfesor, intento])
+
+    const tipos = [...new Set(alumnos?.map(alumno => alumno.tipoIdentificacion))]
+    const alumnosDelTipo = alumnos?.filter(alumno => alumno.tipoIdentificacion === tipo) ?? []
 
     async function consultar(evento) {
         evento.preventDefault()
@@ -45,13 +62,28 @@ export function HistorialAdministrativo({ cliente, auditarExportacion }) {
     return <section className="panel">
         <form className="filters" onSubmit={consultar}>
             <label className="field">Tipo de identificación
-                <input value={tipo} onChange={evento => setTipo(evento.target.value)} required />
+                {esProfesor ? <select value={tipo} disabled={cargando || !alumnos?.length} required
+                    onChange={evento => { setTipo(evento.target.value); setIdentificacion(''); setFilas(null); setError('') }}>
+                    <option value="">Seleccioná un tipo</option>
+                    {tipos.map(valor => <option key={valor}>{valor}</option>)}
+                </select> : <input value={tipo} onChange={evento => setTipo(evento.target.value)} required />}
             </label>
             <label className="field">Identificación
-                <input value={identificacion} onChange={evento => setIdentificacion(evento.target.value)} required />
+                {esProfesor ? <select value={identificacion} disabled={cargando || !alumnosDelTipo.length} required
+                    onChange={evento => { setIdentificacion(evento.target.value); setFilas(null); setError('') }}>
+                    <option value="">Seleccioná un alumno</option>
+                    {alumnosDelTipo.map(alumno => <option key={alumno.identificacion} value={alumno.identificacion}>
+                        {alumno.nombre} · {alumno.identificacion}
+                    </option>)}
+                </select> : <input value={identificacion} onChange={evento => setIdentificacion(evento.target.value)} required />}
             </label>
-            <button className="btn btn-primary" type="submit" disabled={cargando}>Consultar historial</button>
+            <button className="btn btn-primary" type="submit" disabled={cargando || !tipo || !identificacion}>Consultar historial</button>
         </form>
+        {esProfesor && !alumnos && !errorAlumnos && <p role="status">Cargando alumnos asignados…</p>}
+        {esProfesor && alumnos?.length === 0 && <p role="status">No hay alumnos con matrícula activa en tus grupos.</p>}
+        {esProfesor && errorAlumnos && <p role="alert">{errorAlumnos}{' '}
+            <button type="button" onClick={() => setIntento(valor => valor + 1)}>Reintentar</button>
+        </p>}
         {cargando && <p role="status">Cargando historial…</p>}
         {error && <p className="status status-danger" role="alert">{error}</p>}
         {filas && <>

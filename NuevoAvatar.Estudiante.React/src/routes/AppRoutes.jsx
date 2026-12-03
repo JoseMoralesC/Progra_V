@@ -344,7 +344,8 @@ export default function AppRoutes() {
                             cliente.request('/gateway/auditoria/reportes/listado/' + formato, { method: 'POST' })} />}
                     </AdminPage>} />
                     <Route path="/historial-academico" element={<AdminPage title="Historial académico" modulo="ADM18">
-                        {({ cliente }) => <HistorialAdministrativo cliente={cliente} auditarExportacion={formato =>
+                        {({ cliente, usuario }) => <HistorialAdministrativo cliente={cliente}
+                            esProfesor={roleOf(usuario) === 'PROFESOR'} auditarExportacion={formato =>
                             cliente.request('/gateway/auditoria/reportes/historial/' + formato, { method: 'POST' })} />}
                     </AdminPage>} />
                     <Route path="/matriculas" element={<AdminPage title="Matrículas" modulo="ADM15" perfil="ADMINISTRADOR">{({ cliente }) => <Matriculas cliente={cliente} />}</AdminPage>} />
