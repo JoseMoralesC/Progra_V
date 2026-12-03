@@ -5,6 +5,7 @@ import 'destino_pendiente.dart';
 import 'mensajes.dart';
 import 'inicio_resumen.dart';
 import 'expediente.dart';
+import 'matricula.dart';
 import 'sesion.dart';
 
 class PlantillaMovil extends StatefulWidget {
@@ -82,6 +83,7 @@ class _PlantillaMovilState extends State<PlantillaMovil> {
             abrirSeccion: (indice) => setState(() => _seleccion = indice),
           ),
           1 => MisCursosPage(api: _misCursos, integrada: true),
+          2 => MatriculaPage(sesion: widget.sesion),
           4 => Expediente(sesion: widget.sesion),
           _ => DestinoPendiente(titulo: destino.titulo, icono: destino.icono),
         },

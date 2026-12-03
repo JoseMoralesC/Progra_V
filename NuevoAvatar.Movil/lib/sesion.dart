@@ -16,6 +16,11 @@ class ErrorSesion implements Exception {
   final bool noAutorizado;
 }
 
+/// El servidor pudo recibir el POST aunque el cliente no recibiera respuesta.
+class ResultadoMatriculaIncierto implements Exception {
+  const ResultadoMatriculaIncierto();
+}
+
 class Tokens {
   const Tokens(this.acceso, this.refresco, this.usuario, this.vence);
   final String acceso;
@@ -169,6 +174,57 @@ class Sesion extends ChangeNotifier {
         ),
       ),
     );
+  }
+
+  Future<http.Response> consultarOpcionesMatricula() =>
+      _consultarMatriculaPropia('/gateway/mat/matricula/propia/opciones');
+
+  Future<http.Response> consultarMatriculasPropias() =>
+      _consultarMatriculaPropia('/gateway/mat/matricula/propia');
+
+  Future<http.Response> _consultarMatriculaPropia(String ruta) {
+    const rutas = {
+      '/gateway/mat/matricula/propia/opciones',
+      '/gateway/mat/matricula/propia',
+    };
+    if (!rutas.contains(ruta)) {
+      throw const ErrorSesion('La ruta de matrícula no está disponible.');
+    }
+    return _solicitarConSesion(
+      (tokens) => _enviar(
+        () => _cliente.get(
+          _uri(ruta),
+          headers: _cabeceras({'Authorization': 'Bearer ${tokens.acceso}'}),
+        ),
+      ),
+    );
+  }
+
+  Future<http.Response> registrarMatriculaPropia({
+    required int cursoId,
+    required int grupoId,
+  }) {
+    if (cursoId <= 0 || grupoId <= 0) {
+      throw ArgumentError('Los identificadores seleccionados no son válidos.');
+    }
+    return _solicitarConSesion((tokens) async {
+      try {
+        return await _cliente
+            .post(
+              _uri('/gateway/mat/matricula/propia'),
+              headers: _cabeceras({
+                'Authorization': 'Bearer ${tokens.acceso}',
+                'Content-Type': 'application/json',
+              }),
+              body: jsonEncode({'cursoId': cursoId, 'grupoId': grupoId}),
+            )
+            .timeout(const Duration(seconds: 15));
+      } on TimeoutException {
+        throw const ResultadoMatriculaIncierto();
+      } on http.ClientException {
+        throw const ResultadoMatriculaIncierto();
+      }
+    });
   }
 
   Future<http.Response> _solicitarConSesion(

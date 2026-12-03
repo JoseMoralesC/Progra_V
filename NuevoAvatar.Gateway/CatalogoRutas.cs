@@ -57,6 +57,12 @@ public static class CatalogoRutas
         rutas.Add(new("/gateway/mat/prematricula/propio", "/prematricula/propio", "Prematricula", 8089,
             ["GET", "PUT", "DELETE"], ["ESTUDIANTE"], Subrutas: true, ExigeModulo: false));
 
+        // WEB5: operaciones propias, protegidas por rol estudiante y sin ADM15.
+        rutas.Add(new("/gateway/mat/matricula/propia/opciones", "/matricula/propia/opciones", "Matricula", 8085,
+            ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
+        rutas.Add(new("/gateway/mat/matricula/propia", "/matricula/propia", "Matricula", 8085,
+            ["GET", "POST"], ["ESTUDIANTE"], ExigeModulo: false));
+
         // Lectura de configuración usada por las pantallas para paginar.
         rutas.Add(new("/gateway/admin/configuracion/paginacion", "/parametro/TAMPAG", "Parametro", 5161, ["GET"], Admin));
         rutas.Add(new("/gateway/admin/carga/roles", "/rol", "Rol", 5160, ["GET"], Admin));
@@ -101,8 +107,6 @@ public static class CatalogoRutas
             ("obtenerdesglose", ["GET"]), ("obtenernotas", ["GET"]), ("obtenernotasgrupo", ["GET"]),
             ("profesor/grupos", ["GET"]) })
             rutas.Add(new($"/gateway/mat/{path}", $"/{path}", "Notas", 8092, verbos, Profesor));
-        rutas.Add(new("/gateway/mat/matricula/propia", "/matricula/propia", "Matricula", 8085,
-            ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
         rutas.Add(new("/gateway/mat/obtenernotas/propias", "/obtenernotas/propias", "Notas", 8092,
             ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
         rutas.Add(new("/gateway/mat/historialacademico/propio", "/historialacademico/propio", "HistorialAcademico", 8090, ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
