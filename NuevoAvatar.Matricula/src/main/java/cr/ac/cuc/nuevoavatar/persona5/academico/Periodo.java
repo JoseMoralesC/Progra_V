@@ -19,7 +19,15 @@ public class Periodo {
     @Column(name = "FechaFin", nullable = false)
     private LocalDate fechaFin;
 
+    @Column(name = "Anio")
+    private Integer anio;
+
+    @Column(name = "NumeroPeriodo")
+    private Integer numeroPeriodo;
+
     public Integer getId() { return id; }
+    public Integer getAnio() { return anio; }
+    public Integer getNumeroPeriodo() { return numeroPeriodo; }
     public LocalDate getFechaInicio() { return fechaInicio; }
     public void setFechaInicio(LocalDate fechaInicio) { this.fechaInicio = fechaInicio; }
     public LocalDate getFechaFin() { return fechaFin; }

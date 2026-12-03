@@ -17,8 +17,24 @@ public class Grupo {
     @Column(name = "PeriodoId", nullable = false)
     private Integer periodoId;
 
+    @Column(name = "NumeroGrupo")
+    private Integer numeroGrupo;
+
+    @Column(name = "ProfesorId")
+    private Integer profesorId;
+
+    @Column(name = "Horario")
+    private String horario;
+
+    @Column(name = "Cupo")
+    private Integer cupo;
+
     public Integer getId() { return id; }
     public Integer getCursoId() { return cursoId; }
     public Integer getPeriodoId() { return periodoId; }
+    public Integer getNumeroGrupo() { return numeroGrupo; }
+    public Integer getProfesorId() { return profesorId; }
+    public String getHorario() { return horario; }
+    public Integer getCupo() { return cupo; }
 }
 

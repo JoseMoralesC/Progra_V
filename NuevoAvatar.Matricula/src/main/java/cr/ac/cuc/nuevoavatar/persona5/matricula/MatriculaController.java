@@ -31,6 +31,20 @@ public class MatriculaController {
         this.servicio = servicio;
     }
 
+    @GetMapping("/propia/opciones")
+    public List<MatriculaOpcionResponse> opcionesPropias(
+            @RequestAttribute(TOKEN_ATTRIBUTE) String token) {
+        return servicio.opcionesPropias(token);
+    }
+
+    @PostMapping("/propia")
+    public ResponseEntity<MatriculaResponse> crearPropia(
+            @Valid @RequestBody MatriculaPropiaRequest request,
+            @RequestAttribute(TOKEN_ATTRIBUTE) String token) {
+        MatriculaResponse creada = servicio.crearPropia(token, request);
+        return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(creada);
+    }
+
     @PostMapping
     public ResponseEntity<MatriculaResponse> crear(
             @Valid @RequestBody MatriculaRequest request) {

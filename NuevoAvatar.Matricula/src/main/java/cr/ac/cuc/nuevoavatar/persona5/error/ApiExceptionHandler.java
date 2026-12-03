@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,17 @@ public class ApiExceptionHandler {
         Map<String, String> errores = new LinkedHashMap<>();
         ex.getBindingResult().getFieldErrors().forEach(error ->
             errores.putIfAbsent(error.getField(), error.getDefaultMessage())
+        );
+        return respuesta(HttpStatus.BAD_REQUEST, "Solicitud invalida", request, errores);
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiError> parametrosInvalidos(
+            ConstraintViolationException ex,
+            HttpServletRequest request) {
+        Map<String, String> errores = new LinkedHashMap<>();
+        ex.getConstraintViolations().forEach(error ->
+            errores.putIfAbsent(error.getPropertyPath().toString(), error.getMessage())
         );
         return respuesta(HttpStatus.BAD_REQUEST, "Solicitud invalida", request, errores);
     }
