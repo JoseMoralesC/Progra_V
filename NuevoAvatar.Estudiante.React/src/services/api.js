@@ -242,3 +242,33 @@ export function obtenerHistorialPropio(accessToken) {
         headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
     })
 }
+
+export function obtenerFacturasPropias({ periodoId, estado } = {}, accessToken) {
+    const parametros = new URLSearchParams()
+    if (periodoId) parametros.set('periodoId', periodoId)
+    if (estado) parametros.set('estado', estado)
+    const consulta = parametros.size ? `?${parametros.toString()}` : ''
+    return request('/gateway', `/estudiante/facturas${consulta}`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: 'no-store'
+    })
+}
+
+export function obtenerFacturaPropia(id, accessToken) {
+    return request('/gateway', `/estudiante/facturas/${encodeURIComponent(id)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}
+
+export function obtenerPagosPropios(facturaId, accessToken) {
+    const parametros = new URLSearchParams({ facturaId: String(facturaId) })
+    return request('/gateway', `/estudiante/pagos?${parametros.toString()}`, {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}
+
+export function obtenerPagoPropio(id, accessToken) {
+    return request('/gateway', `/estudiante/pagos/${encodeURIComponent(id)}`, {
+        headers: { Authorization: `Bearer ${accessToken}` }, cache: 'no-store'
+    })
+}

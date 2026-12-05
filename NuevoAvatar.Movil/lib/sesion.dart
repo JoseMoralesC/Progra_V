@@ -90,15 +90,15 @@ class Sesion extends ChangeNotifier {
       };
 
   Future<http.Response> _enviar(
-      Future<http.Response> Function() operacion) async {
+      Future<http.Response> Function() operacion, {
+      String errorConexion = 'No se pudo conectar con el servicio. Inténtalo nuevamente.',
+    }) async {
     try {
       return await operacion().timeout(const Duration(seconds: 15));
     } on TimeoutException {
-      throw const ErrorSesion(
-          'No se pudo conectar con el servicio. Inténtalo nuevamente.');
+      throw ErrorSesion(errorConexion);
     } on http.ClientException {
-      throw const ErrorSesion(
-          'No se pudo conectar con el servicio. Inténtalo nuevamente.');
+      throw ErrorSesion(errorConexion);
     }
   }
 
@@ -319,6 +319,63 @@ class Sesion extends ChangeNotifier {
         'El servicio devolvi\u00f3 una respuesta inv\u00e1lida.',
       );
     }
+  }
+
+  Future<Map<String, dynamic>> opcionesPrematricula() async {
+    final respuesta = await _solicitarConSesion((tokens) => _enviar(
+          () => _cliente.get(_uri('/gateway/mat/prematricula/propio/opciones'),
+              headers: _cabeceras({'Authorization': 'Bearer ${tokens.acceso}'})),
+        ));
+    return _respuestaPrematricula(respuesta, 200);
+  }
+
+  Future<({int id, bool correoEnviado})> crearPrematricula({
+    required int carrera,
+    required int curso,
+    required int periodo,
+    required String observaciones,
+    required bool notificar,
+  }) async {
+    final ruta = _uri('/gateway/mat/prematricula/propio');
+    final respuesta = await _solicitarConSesion((tokens) => _enviar(
+          () => _cliente.post(
+            notificar ? ruta.replace(queryParameters: {'notificar': 'true'}) : ruta,
+            headers: _cabeceras({
+              'Authorization': 'Bearer ${tokens.acceso}',
+              'Content-Type': 'application/json',
+            }),
+            body: jsonEncode({
+              'carreraId': carrera,
+              'cursos': [curso],
+              'periodoId': periodo,
+              'observaciones': observaciones.trim().isEmpty ? null : observaciones.trim(),
+            }),
+          ),
+          errorConexion: 'Se perdió la conexión antes de confirmar el resultado. Verifica las prematrículas registradas antes de volver a enviar.',
+        ));
+    final datos = _respuestaPrematricula(respuesta, 201);
+    final id = datos['id'];
+    if (id is! int) throw const ErrorSesion('El servicio no confirmó el número de prematrícula.');
+    return (id: id, correoEnviado: respuesta.headers['x-notificacion'] == 'ENVIADA');
+  }
+
+  Map<String, dynamic> _respuestaPrematricula(http.Response respuesta, int esperado) {
+    Map<String, dynamic>? datos;
+    try {
+      final valor = jsonDecode(utf8.decode(respuesta.bodyBytes));
+      if (valor is Map<String, dynamic>) datos = valor;
+    } on FormatException {
+      // Si el servicio devuelve otro formato, se conserva el estado HTTP.
+    }
+    if (respuesta.statusCode != esperado) {
+      final detalle = datos?['error'];
+      if ([400, 403, 404, 409, 422].contains(respuesta.statusCode) && detalle is String && detalle.isNotEmpty) {
+        throw ErrorSesion(detalle);
+      }
+      throw ErrorSesion('No se pudo completar la solicitud de prematrícula (HTTP ${respuesta.statusCode}).');
+    }
+    if (datos == null) throw const ErrorSesion('El servicio devolvió una prematrícula inválida.');
+    return datos;
   }
 
   Future<List<dynamic>> obtenerPrematriculas() async {

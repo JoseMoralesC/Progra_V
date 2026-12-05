@@ -34,6 +34,9 @@ public class Pago {
     @Column(name = "Estado", nullable = false, length = 20)
     private String estado = APLICADO;
 
+    @Column(name = "MotivoReversion", length = 500)
+    private String motivoReversion;
+
     @Column(name = "FechaPago", nullable = false)
     private LocalDateTime fechaPago;
 
@@ -46,6 +49,8 @@ public class Pago {
     public void setMonto(BigDecimal monto) { this.monto = monto; }
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
+    public String getMotivoReversion() { return motivoReversion; }
+    public void setMotivoReversion(String motivoReversion) { this.motivoReversion = motivoReversion; }
     public LocalDateTime getFechaPago() { return fechaPago; }
     public void setFechaPago(LocalDateTime fechaPago) { this.fechaPago = fechaPago; }
 }

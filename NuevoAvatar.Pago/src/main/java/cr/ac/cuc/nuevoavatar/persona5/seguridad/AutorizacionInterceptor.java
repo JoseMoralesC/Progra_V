@@ -38,8 +38,25 @@ public class AutorizacionInterceptor implements HandlerInterceptor {
             return false;
         }
 
+        String usuario = JwtUsuario.obtener(autorizacion);
         request.setAttribute(TOKEN_ATTRIBUTE, autorizacion);
-        request.setAttribute(USER_ATTRIBUTE, JwtUsuario.obtener(autorizacion));
+        request.setAttribute(USER_ATTRIBUTE, usuario);
+
+        String ruta = request.getRequestURI();
+        boolean consultaPropia = ruta.equals("/pago/propio")
+            || ruta.startsWith("/pago/propio/");
+        if (!consultaPropia) {
+            SeguridadClient.SesionActual sesion = seguridad.obtenerSesion(autorizacion);
+            if (!sesion.usuarioID().equalsIgnoreCase(usuario)
+                    || !"ADMINISTRADOR".equalsIgnoreCase(sesion.rol().strip())) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                response.getWriter().write(
+                    "{\"status\":403,\"error\":\"Acceso denegado\"}"
+                );
+                return false;
+            }
+        }
         return true;
     }
 }

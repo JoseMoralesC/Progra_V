@@ -14,7 +14,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
+
+import cr.ac.cuc.nuevoavatar.persona5.seguridad.AutorizacionInterceptor;
 
 @Validated
 @RestController
@@ -35,13 +38,36 @@ public class PagoController {
     }
 
     @PutMapping("/{id}/reversar")
-    public PagoResponse reversar(@PathVariable Integer id) {
-        return servicio.reversar(id);
+    public PagoResponse reversar(
+            @PathVariable Integer id,
+            @Valid @RequestBody ReversarPagoRequest request) {
+        return servicio.reversar(id, request);
     }
 
     @GetMapping("/{id}")
     public PagoResponse obtener(@PathVariable Integer id) {
         return servicio.obtener(id);
+    }
+
+    @GetMapping("/opciones")
+    public List<FacturaPagableResponse> listarFacturasPendientes() {
+        return servicio.listarFacturasPendientes();
+    }
+
+    @GetMapping("/propio")
+    public List<PagoPropioResponse> listarPropios(
+            @RequestParam @Positive Integer facturaId,
+            @RequestAttribute(AutorizacionInterceptor.TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute(AutorizacionInterceptor.USER_ATTRIBUTE) String usuario) {
+        return servicio.listarPropios(facturaId, token, usuario);
+    }
+
+    @GetMapping("/propio/{id}")
+    public PagoPropioResponse obtenerPropio(
+            @PathVariable @Positive Integer id,
+            @RequestAttribute(AutorizacionInterceptor.TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute(AutorizacionInterceptor.USER_ATTRIBUTE) String usuario) {
+        return servicio.obtenerPropio(id, token, usuario);
     }
 
     @GetMapping

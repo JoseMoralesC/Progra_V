@@ -24,7 +24,8 @@ export default function StudentLayout() {
         : location.pathname === '/estudiante/expediente' ? 'Mi expediente'
         : location.pathname === '/estudiante/perfil' ? 'Mi perfil'
             : location.pathname === '/estudiante/matricula' ? 'Mi matrícula'
-            : location.pathname === '/estudiante/prematricula' ? 'Mis prematrículas' : 'Inicio del estudiante'
+            : location.pathname === '/estudiante/prematricula' ? 'Mis prematrículas'
+                : location.pathname === '/estudiante/finanzas' ? 'Mis facturas y pagos' : 'Inicio del estudiante'
     const breadcrumbItems = pageTitle === 'Inicio del estudiante'
         ? [{ label: 'Inicio' }]
         : [{ label: 'Inicio', path: '/estudiante' }, { label: pageTitle }]
@@ -42,6 +43,7 @@ export default function StudentLayout() {
                 { id: 'portal-notas', label: 'Mis notas', path: '/estudiante/notas', icon: '▤' },
                 { id: 'portal-historial', label: 'Mi historial', path: '/estudiante/historial', icon: '▥' },
                 { id: 'portal-matricula', label: 'Mi matrícula', path: '/estudiante/matricula', icon: '▤' },
+                { id: 'portal-finanzas', label: 'Mis facturas y pagos', path: '/estudiante/finanzas', icon: '▤' },
                 { id: 'portal-perfil', label: 'Mi perfil', path: '/estudiante/perfil', icon: '◉' }
             ]}
             menuStatus="ready"

@@ -9,7 +9,8 @@ public record PagoResponse(
     Integer periodoId,
     BigDecimal monto,
     String estado,
-    LocalDateTime fechaPago
+    LocalDateTime fechaPago,
+    String motivoReversion
 ) {
     public static PagoResponse desde(Pago pago) {
         return new PagoResponse(
@@ -18,7 +19,8 @@ public record PagoResponse(
             pago.getPeriodoId(),
             pago.getMonto(),
             pago.getEstado(),
-            pago.getFechaPago()
+            pago.getFechaPago(),
+            pago.getMotivoReversion()
         );
     }
 }
