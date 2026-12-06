@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nuevo_avatar_mis_cursos/mis_cursos.dart';
 
 import 'mensajes.dart';
 import 'prematricula.dart';
@@ -18,7 +19,11 @@ class InicioResumen extends StatefulWidget {
 class _InicioResumenState extends State<InicioResumen> {
   int? _total;
   String? _error;
+  int? _matriculasActuales;
+  int? _cursosActuales;
+  String? _errorAcademico;
   bool _cargando = true;
+  bool _cargandoAcademico = true;
 
   @override
   void initState() {
@@ -27,6 +32,10 @@ class _InicioResumenState extends State<InicioResumen> {
   }
 
   Future<void> _cargar() async {
+    await Future.wait([_cargarPrematriculas(), _cargarAcademico()]);
+  }
+
+  Future<void> _cargarPrematriculas() async {
     if (!mounted) return;
     setState(() {
       _cargando = true;
@@ -52,6 +61,37 @@ class _InicioResumenState extends State<InicioResumen> {
     }
   }
 
+  Future<void> _cargarAcademico() async {
+    if (!mounted) return;
+    setState(() {
+      _cargandoAcademico = true;
+      _errorAcademico = null;
+    });
+    try {
+      final api = MisCursosApi(
+        gateway: widget.sesion.gateway,
+        getAutorizado: widget.sesion.consultarAcademico,
+      );
+      final cursos = await api.cursosActuales();
+      if (mounted) {
+        setState(() {
+          _matriculasActuales = cursos.length;
+          _cursosActuales = cursos.map((curso) => curso.cursoId).toSet().length;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _matriculasActuales = null;
+          _cursosActuales = null;
+          _errorAcademico = 'No se pudo consultar la información académica.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _cargandoAcademico = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final textoPrematricula = _cargando
@@ -59,6 +99,16 @@ class _InicioResumenState extends State<InicioResumen> {
         : _error != null
             ? 'No disponible'
             : '$_total registradas';
+    final textoMatricula = _cargandoAcademico
+        ? 'Consultando…'
+        : _errorAcademico != null
+            ? 'No disponible'
+            : '$_matriculasActuales activas en el periodo';
+    final textoCursos = _cargandoAcademico
+        ? 'Consultando…'
+        : _errorAcademico != null
+            ? 'No disponible'
+            : '$_cursosActuales cursos en el periodo';
     return RefreshIndicator(
       onRefresh: _cargar,
       child: ListView(
@@ -81,14 +131,20 @@ class _InicioResumenState extends State<InicioResumen> {
                 child: Text(_error!,
                     style:
                         TextStyle(color: Theme.of(context).colorScheme.error))),
-          const _Tarjeta(
+          _Tarjeta(
               titulo: 'Matrícula del periodo',
-              detalle: 'Información no disponible',
+              detalle: textoMatricula,
               icono: Icons.assignment_outlined),
-          const _Tarjeta(
+          _Tarjeta(
               titulo: 'Cursos actuales',
-              detalle: 'Información no disponible',
+              detalle: textoCursos,
               icono: Icons.menu_book_outlined),
+          if (_errorAcademico != null)
+            Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(_errorAcademico!,
+                    style:
+                        TextStyle(color: Theme.of(context).colorScheme.error))),
           const _Tarjeta(
               titulo: 'Facturas y pagos pendientes',
               detalle: 'Información no disponible',
