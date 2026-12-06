@@ -76,12 +76,23 @@ export function Prematriculas({ cliente }) {
     const carreras = useMemo(() => new Map(opciones.carreras.map(item => [item.id, item.nombre])), [opciones.carreras])
     const cursos = useMemo(() => new Map(opciones.cursos.map(item => [item.id, item.nombre])), [opciones.cursos])
     const periodos = useMemo(() => new Map(opciones.periodos.map(item => [item.id, item.fechaInicio])), [opciones.periodos])
-    const cursosFormulario = opciones.cursos.filter(item =>
-        formulario?.carreraId && item.carreraId === Number(formulario.carreraId)
-    )
+    const cursosFormulario = formulario?.carreraId ? cursosDeCarrera(formulario.carreraId) : []
+
+    function cursosDeCarrera(carreraId) {
+        return carreraId ? opciones.cursos.filter(curso => curso.carreraId === Number(carreraId)) : opciones.cursos
+    }
 
     function cambiarFiltro(campo, valor) {
         setFiltros(actuales => ({ ...actuales, [campo]: valor }))
+    }
+
+    function cambiarCarreraFiltro(carreraId) {
+        const disponibles = cursosDeCarrera(carreraId)
+        setFiltros(actuales => ({
+            ...actuales,
+            carreraId,
+            cursoId: disponibles.some(curso => curso.id === Number(actuales.cursoId)) ? actuales.cursoId : ''
+        }))
     }
 
     function cambiarFormulario(campo, valor) {
@@ -216,7 +227,7 @@ export function Prematriculas({ cliente }) {
                     </select></div>
                 <div className="field"><label htmlFor="filtro-prematricula-carrera">Carrera</label>
                     <select id="filtro-prematricula-carrera" value={filtros.carreraId}
-                        onChange={e => cambiarFiltro('carreraId', e.target.value)}>
+                        onChange={e => cambiarCarreraFiltro(e.target.value)}>
                         <option value="">Todas las carreras</option>
                         {opciones.carreras.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}
                     </select></div>
@@ -224,7 +235,7 @@ export function Prematriculas({ cliente }) {
                     <select id="filtro-prematricula-curso" value={filtros.cursoId}
                         onChange={e => cambiarFiltro('cursoId', e.target.value)}>
                         <option value="">Todos los cursos</option>
-                        {opciones.cursos.map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></div>
+                        {cursosDeCarrera(filtros.carreraId).map(item => <option key={item.id} value={item.id}>{item.nombre}</option>)}</select></div>
                 <div className="field"><label htmlFor="filtro-prematricula-estudiante">Estudiante</label>
                     <input id="filtro-prematricula-estudiante" value={filtros.estudiante}
                         placeholder="Identificación" onChange={e => cambiarFiltro('estudiante', e.target.value)} /></div>
