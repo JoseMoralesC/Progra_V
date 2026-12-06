@@ -20,6 +20,7 @@ public class OperacionPagoService {
     private Operacion row(ResultSet r,int n)throws SQLException{return new Operacion(r.getString("OperacionId"),r.getInt("PagoId"),r.getInt("FacturaId"),r.getString("Tipo"),r.getString("EstadoEsperado"),r.getString("EstadoDestino"),r.getString("Estado"));}
     public Operacion obtener(String id){return jdbc.query("SELECT * FROM finanzas.OperacionPago WHERE OperacionId=?",this::row,id).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Operacion no encontrada"));}
     public Optional<Operacion> pendiente(int factura){return jdbc.query("SELECT * FROM finanzas.OperacionPago WHERE FacturaId=? AND Estado='PENDIENTE'",this::row,factura).stream().findFirst();}
+    public boolean recuperacionPendiente(int factura){return pendiente(factura).isPresent();}
     public void bloquear(int factura){
         // La lectura de tabla inicia la transaccion implicita antes del bloqueo.
         Integer r=jdbc.queryForObject("DECLARE @inicio int;SELECT @inicio=COUNT(*) FROM finanzas.Pago WHERE PagoId=-1;DECLARE @r int;EXEC @r=sys.sp_getapplock @Resource=?,@LockMode='Exclusive',@LockOwner='Transaction',@LockTimeout=5000;SELECT @r",Integer.class,"pago:"+factura);
@@ -56,7 +57,10 @@ public class OperacionPagoService {
                 }catch(RestClientResponseException ex){
                     if(ex.getStatusCode().value()==409){
                         tx.executeWithoutResult(status->{
-                            jdbc.update("UPDATE finanzas.Pago SET Estado=? WHERE PagoId=?","PAGO".equals(op.tipo())?"ANULADO":"APLICADO",op.pagoId());
+                            if("PAGO".equals(op.tipo()))
+                                jdbc.update("UPDATE finanzas.Pago SET Estado='ANULADO' WHERE PagoId=?",op.pagoId());
+                            else
+                                jdbc.update("UPDATE finanzas.Pago SET Estado='APLICADO',MotivoReversion=NULL WHERE PagoId=?",op.pagoId());
                             jdbc.update("UPDATE finanzas.OperacionPago SET Estado='FALLIDA',UltimoError='Conflicto de estado de factura',Actualizada=sysutcdatetime() WHERE OperacionId=?",id);
                         });
                     } else registrarFallo(id);

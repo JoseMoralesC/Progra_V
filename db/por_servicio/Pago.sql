@@ -10,6 +10,7 @@ CREATE TABLE [finanzas].[Pago] (
   [PeriodoId] [int] NOT NULL,
   [Monto] [decimal](12,2) NOT NULL,
   [Estado] [varchar](20) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT [DF_Pago_Estado] DEFAULT ('APLICADO'),
+  [MotivoReversion] [nvarchar](500) NULL,
   [FechaPago] [datetime] NOT NULL CONSTRAINT [DF_Pago_Fecha] DEFAULT (getdate())
 )
 GO

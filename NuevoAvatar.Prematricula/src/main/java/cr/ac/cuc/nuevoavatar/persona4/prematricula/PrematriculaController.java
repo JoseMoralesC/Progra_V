@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,10 +20,12 @@ import static cr.ac.cuc.nuevoavatar.persona4.seguridad.AutorizacionInterceptor.U
 public class PrematriculaController {
     private final PrematriculaService servicio;
     private final ObjectMapper mapper;
+    private final CorreoPrematricula correo;
 
-    public PrematriculaController(PrematriculaService servicio, ObjectMapper mapper) {
+    public PrematriculaController(PrematriculaService servicio, ObjectMapper mapper, CorreoPrematricula correo) {
         this.servicio = servicio;
         this.mapper = mapper;
+        this.correo = correo;
     }
 
     @PostMapping
@@ -47,9 +50,21 @@ public class PrematriculaController {
     }
 
     @GetMapping
-    public List<PrematriculaResponse> obtenerTodos(@RequestAttribute(TOKEN_ATTRIBUTE) String token,
+    public List<PrematriculaResponse> obtenerTodos(
+            @RequestParam(required = false) @Positive Integer periodoId,
+            @RequestParam(required = false) @Positive Integer carreraId,
+            @RequestParam(required = false) @Positive Integer cursoId,
+            @RequestParam(required = false) String estudiante,
+            @RequestAttribute(TOKEN_ATTRIBUTE) String token,
             @RequestAttribute(USER_ATTRIBUTE) String usuario) {
-        return servicio.obtenerTodos(token, usuario);
+        return servicio.obtenerTodos(periodoId, carreraId, cursoId, estudiante, token, usuario);
+    }
+
+    @GetMapping("/opciones")
+    public OpcionesPrematriculaResponse opcionesAdministrativas(
+            @RequestAttribute(TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute(USER_ATTRIBUTE) String usuario) {
+        return servicio.opcionesAdministrativas(token, usuario);
     }
 
     @GetMapping("/{id}")
@@ -78,11 +93,16 @@ public class PrematriculaController {
 
     @PostMapping("/propio")
     public ResponseEntity<PrematriculaResponse> crearPropia(@RequestBody JsonNode cuerpo,
+            @RequestParam(defaultValue = "false") boolean notificar,
             @RequestAttribute(TOKEN_ATTRIBUTE) String token, @RequestAttribute(USER_ATTRIBUTE) String usuario) {
         var creada = servicio.crearPropia(cambios(cuerpo), token, usuario);
         var ubicacion = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
                 .buildAndExpand(creada.id()).toUri();
-        return ResponseEntity.created(ubicacion).body(creada);
+        var respuesta = ResponseEntity.created(ubicacion);
+        if (notificar) {
+            respuesta.header("X-Notificacion", correo.confirmar(token, usuario, creada.id()));
+        }
+        return respuesta.body(creada);
     }
 
     @PutMapping("/propio/{id}")

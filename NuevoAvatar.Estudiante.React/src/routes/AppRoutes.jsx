@@ -11,6 +11,9 @@ import { Roles } from '../pages/Roles/Roles.jsx'
 import { Usuarios } from '../pages/Usuarios/Usuarios.jsx'
 import { Expedientes } from '../pages/Expedientes/Expedientes.jsx'
 import { Matriculas } from '../pages/Matriculas/Matriculas.jsx'
+import { Prematriculas } from '../pages/Prematriculas/Prematriculas.jsx'
+import { Facturas } from '../pages/Facturas/Facturas.jsx'
+import { Pagos } from '../pages/Pagos/Pagos.jsx'
 import { BackToHomeButton } from '../components/BackToHomeButton'
 import InicioEstudiante from '../pages/Estudiante/InicioEstudiante'
 import Expediente from '../pages/Estudiante/Expediente'
@@ -21,6 +24,7 @@ import Historial from '../pages/Estudiante/Historial'
 import { ListadoEstudiantes } from '../pages/Reportes/ListadoEstudiantes.jsx'
 import { HistorialAdministrativo } from '../pages/Reportes/HistorialAdministrativo.jsx'
 import MiMatricula from '../pages/Estudiante/MiMatricula'
+import Finanzas from '../pages/Estudiante/Finanzas'
 import Perfil from '../pages/Perfil/Perfil'
 import { useAuth } from '../context/AuthContext'
 import { useNotifications } from '../context/NotificationContext'
@@ -45,6 +49,9 @@ const adminMenu = [
     { idModulo: 'ADM4', label: 'Usuarios', path: '/usuarios', icon: '♙' },
     { idModulo: 'ADM16', label: 'Expedientes', path: '/expedientes', icon: '▤' },
     { idModulo: 'ADM15', label: 'Matrículas', path: '/matriculas', icon: '▤' },
+    { idModulo: 'ADM14', label: 'Prematrículas', path: '/prematriculas', icon: '▤' },
+    { idModulo: 'ADM20', label: 'Facturas', path: '/facturas', icon: '▤' },
+    { idModulo: 'ADM21', label: 'Pagos', path: '/pagos', icon: '▤' },
     { idModulo: 'ADM7', label: 'Módulos', path: '/modulos', icon: '▦' },
     { idModulo: 'ADM9', label: 'Carreras', path: '/carreras', icon: '▤' },
     { idModulo: 'ADM10', label: 'Cursos', path: '/cursos', icon: '▤' },
@@ -59,10 +66,10 @@ const adminMenu = [
 ]
 
 const rutasCriticas = new Set([
-    '/inicio', '/instituciones', '/parametros', '/roles', '/usuarios', '/expedientes', '/matriculas', '/modulos',
+    '/inicio', '/instituciones', '/parametros', '/roles', '/usuarios', '/expedientes', '/matriculas', '/prematriculas', '/facturas', '/pagos', '/modulos',
     '/carreras', '/cursos', '/profesores', '/periodos', '/grupos', '/bitacoras', '/notificaciones', '/notas',
     '/estudiante', '/estudiante/expediente', '/estudiante/prematricula', '/estudiante/cursos',
-    '/estudiante/notas', '/estudiante/historial', '/estudiante/perfil', '/estudiante/matricula', '/perfil'
+    '/estudiante/notas', '/estudiante/historial', '/estudiante/finanzas', '/estudiante/perfil', '/estudiante/matricula', '/perfil'
 ])
 
 function AuditoriaInterfaz() {
@@ -329,6 +336,7 @@ export default function AppRoutes() {
                     <Route path="notas" element={<NotasEstudiante />} />
                     <Route path="historial" element={<Historial />} />
                     <Route path="matricula" element={<MiMatricula />} />
+                    <Route path="finanzas" element={<Finanzas />} />
                     <Route path="perfil" element={<Perfil />} />
                 </Route>
 
@@ -349,6 +357,9 @@ export default function AppRoutes() {
                             cliente.request('/gateway/auditoria/reportes/historial/' + formato, { method: 'POST' })} />}
                     </AdminPage>} />
                     <Route path="/matriculas" element={<AdminPage title="Matrículas" modulo="ADM15" perfil="ADMINISTRADOR">{({ cliente }) => <Matriculas cliente={cliente} />}</AdminPage>} />
+                    <Route path="/prematriculas" element={<AdminPage title="Prematrículas" modulo="ADM14" perfil="ADMINISTRADOR">{({ cliente }) => <Prematriculas cliente={cliente} />}</AdminPage>} />
+                    <Route path="/facturas" element={<AdminPage title="Facturas" modulo="ADM20" perfil="ADMINISTRADOR">{({ cliente }) => <Facturas cliente={cliente} />}</AdminPage>} />
+                    <Route path="/pagos" element={<AdminPage title="Pagos" modulo="ADM21" perfil="ADMINISTRADOR">{({ cliente }) => <Pagos cliente={cliente} />}</AdminPage>} />
                     <Route path="/notas" element={<AdminPage title="Notas" modulo="ADM17" perfil="PROFESOR">{({ cliente }) => <Notas cliente={cliente} />}</AdminPage>} />
                     <Route path="/perfil" element={<AdminPage title="Perfil">{() => <Perfil />}</AdminPage>} />
                     <Route path="/modulos" element={<AdminPage title="Módulos" modulo="ADM7" perfil="ADMINISTRADOR">{({ cliente }) => <Modulos cliente={cliente} />}</AdminPage>} />

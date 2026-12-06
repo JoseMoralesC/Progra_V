@@ -13,7 +13,8 @@ CREATE TABLE [finanzas].[Factura] (
   [Impuesto] [decimal](12,2) NOT NULL,
   [Total] [decimal](12,2) NOT NULL,
   [Estado] [varchar](20) COLLATE Modern_Spanish_CI_AS NOT NULL CONSTRAINT [DF_Factura_Estado] DEFAULT ('PENDIENTE'),
-  [FechaFactura] [datetime] NOT NULL CONSTRAINT [DF_Factura_Fecha] DEFAULT (getdate())
+  [FechaFactura] [datetime] NOT NULL CONSTRAINT [DF_Factura_Fecha] DEFAULT (getdate()),
+  [MotivoAnulacion] [nvarchar](500) COLLATE Modern_Spanish_CI_AS NULL
 )
 GO
 ALTER TABLE [finanzas].[Factura] ADD CONSTRAINT [PK_Factura] PRIMARY KEY CLUSTERED ([FacturaId] ASC) WITH (PAD_INDEX=OFF, IGNORE_DUP_KEY=OFF, ALLOW_ROW_LOCKS=ON, ALLOW_PAGE_LOCKS=ON)

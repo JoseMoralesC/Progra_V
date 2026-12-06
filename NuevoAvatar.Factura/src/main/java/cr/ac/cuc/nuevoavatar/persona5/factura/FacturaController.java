@@ -15,7 +15,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
+
+import cr.ac.cuc.nuevoavatar.persona5.seguridad.AutorizacionInterceptor;
 
 @Validated
 @RestController
@@ -36,8 +39,9 @@ public class FacturaController {
     }
 
     @PutMapping("/{id}/reversar")
-    public FacturaResponse reversar(@PathVariable Integer id) {
-        return servicio.reversar(id);
+    public FacturaResponse reversar(@PathVariable Integer id,
+            @Valid @RequestBody ReversarFacturaRequest request) {
+        return servicio.reversar(id, request);
     }
 
     @GetMapping("/{id}")
@@ -45,10 +49,34 @@ public class FacturaController {
         return servicio.obtener(id);
     }
 
+    @GetMapping("/opciones")
+    public List<MatriculaFacturableResponse> listarMatriculasDisponibles() {
+        return servicio.listarMatriculasDisponibles();
+    }
+
+    @GetMapping("/propio")
+    public List<FacturaResponse> listarPropias(
+            @RequestParam(required = false) @Positive Integer periodoId,
+            @RequestParam(required = false) String estado,
+            @RequestAttribute(AutorizacionInterceptor.TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute(AutorizacionInterceptor.USER_ATTRIBUTE) String usuario) {
+        return servicio.listarPropias(periodoId, estado, token, usuario);
+    }
+
+    @GetMapping("/propio/{id}")
+    public FacturaResponse obtenerPropia(
+            @PathVariable @Positive Integer id,
+            @RequestAttribute(AutorizacionInterceptor.TOKEN_ATTRIBUTE) String token,
+            @RequestAttribute(AutorizacionInterceptor.USER_ATTRIBUTE) String usuario) {
+        return servicio.obtenerPropia(id, token, usuario);
+    }
+
     @GetMapping
-    public List<FacturaResponse> listarPorPeriodo(
-            @RequestParam @Positive Integer periodoId) {
-        return servicio.listarPorPeriodo(periodoId);
+    public List<FacturaResponse> listar(
+            @RequestParam(required = false) @Positive Integer periodoId,
+            @RequestParam(required = false) String estudiante,
+            @RequestParam(required = false) String estado) {
+        return servicio.listar(periodoId, estudiante, estado);
     }
 
     @GetMapping("/pendientes")
