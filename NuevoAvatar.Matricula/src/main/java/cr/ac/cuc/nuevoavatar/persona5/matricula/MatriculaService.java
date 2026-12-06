@@ -132,8 +132,11 @@ public class MatriculaService {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "La identidad de sesión no coincide con el token");
         }
         String identificacion = identidadEstudiante(sesion);
+        var catalogoPeriodos = periodos.filtrar(Map.of());
+        var periodosPorId = catalogoPeriodos.stream().collect(Collectors.toMap(Periodo::getId, Function.identity()));
+        LocalDate hoy = LocalDate.now();
         Set<Integer> periodosVigentes = periodoActual
-                ? periodos.filtrar(Map.of()).stream().filter(this::periodoActivo)
+                ? catalogoPeriodos.stream().filter(this::periodoActivo)
                         .map(Periodo::getId).collect(Collectors.toSet())
                 : Set.of();
         if (periodoActual && periodosVigentes.isEmpty()) return List.of();
@@ -154,7 +157,11 @@ public class MatriculaService {
                                     .map(fila -> DatosRemotos.texto(fila, "NombreCompleto"))
                                     .orElse(null)
                             : null;
-                    return MatriculaResponse.desde(matricula, nombre, numero, horario, profesor);
+                    var periodo = periodosPorId.get(matricula.getPeriodoId());
+                    return MatriculaResponse.desde(matricula, nombre, numero, horario, profesor,
+                            periodo == null ? null : periodo.getAnio(),
+                            periodo == null ? null : periodo.getNumeroPeriodo(),
+                            periodo == null || periodo.getFechaFin() == null ? null : hoy.isAfter(periodo.getFechaFin()));
                 }).toList();
     }
 
