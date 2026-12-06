@@ -6,6 +6,9 @@ import static cr.ac.cuc.nuevoavatar.integracion.AuditoriaFiable.registrarMovimie
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -124,9 +127,9 @@ public class FacturaService {
 
     @Transactional(readOnly = true)
     public List<MatriculaFacturableResponse> listarMatriculasDisponibles() {
+        var facturadas = new HashSet<>(facturas.matriculasConFacturaVigente(Factura.ANULADA));
         return matriculas.findByEstado(Matricula.ACTIVA).stream()
-            .filter(matricula -> !facturas.existsByMatriculaIdAndEstadoNot(
-                matricula.getId(), Factura.ANULADA))
+            .filter(matricula -> !facturadas.contains(matricula.getId()))
             .map(MatriculaFacturableResponse::desde)
             .toList();
     }
@@ -140,10 +143,7 @@ public class FacturaService {
         if (estadoFiltro != null && !ESTADOS.contains(estadoFiltro)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El estado de factura no es válido");
         }
-        return facturas.filtrar(periodoId, estudianteFiltro, estadoFiltro)
-            .stream()
-            .map(this::respuesta)
-            .toList();
+        return respuestas(facturas.filtrar(periodoId, estudianteFiltro, estadoFiltro));
     }
 
     @Transactional(readOnly = true)
@@ -151,10 +151,7 @@ public class FacturaService {
             String token, String usuario) {
         String identificacion = identidadEstudiante(token, usuario);
         String estadoFiltro = normalizarEstado(estado);
-        return facturas.filtrarPropias(identificacion, periodoId, estadoFiltro)
-            .stream()
-            .map(this::respuesta)
-            .toList();
+        return respuestas(facturas.filtrarPropias(identificacion, periodoId, estadoFiltro));
     }
 
     @Transactional(readOnly = true)
@@ -177,6 +174,23 @@ public class FacturaService {
         return facturas.findById(id).orElseThrow(() ->
             new ResponseStatusException(HttpStatus.NOT_FOUND, "Factura no encontrada")
         );
+    }
+
+    private List<FacturaResponse> respuestas(List<Factura> listado) {
+        // Acota los parámetros de cada consulta por debajo del límite de SQL Server.
+        final int tamanoLote = 1000;
+        var ids = listado.stream().map(Factura::getId).toList();
+        var detallesPorFactura = new HashMap<Integer, List<FacturaDetalle>>();
+        for (int inicio = 0; inicio < ids.size(); inicio += tamanoLote) {
+            var lote = ids.subList(inicio, Math.min(inicio + tamanoLote, ids.size()));
+            for (var detalle : detalles.findByFacturaIdInOrderByIdAsc(lote)) {
+                detallesPorFactura.computeIfAbsent(detalle.getFacturaId(), id -> new ArrayList<>()).add(detalle);
+            }
+        }
+        return listado.stream()
+            .map(factura -> FacturaResponse.desde(factura,
+                detallesPorFactura.getOrDefault(factura.getId(), List.of())))
+            .toList();
     }
 
     private FacturaResponse respuesta(Factura factura) {
