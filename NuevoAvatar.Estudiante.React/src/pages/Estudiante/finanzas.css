@@ -1,0 +1,19 @@
+.finanzas-estudiante { display: grid; gap: 18px; }
+.finanzas-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 12px; margin-bottom: 18px; }
+.finanzas-filtros select { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; background: var(--glass-strong); color: var(--text); }
+.finanzas-tabla { overflow-x: auto; }
+.finanzas-tabla table { width: 100%; border-collapse: collapse; }
+.finanzas-tabla th, .finanzas-tabla td { padding: 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.finanzas-detalle { display: grid; gap: 22px; }
+.finanzas-detalle h3 { margin-bottom: 10px; }
+.finanzas-resumen, .finanzas-totales { display: grid; gap: 8px; margin: 0; }
+.finanzas-resumen div, .finanzas-totales div { display: grid; grid-template-columns: minmax(130px, 1fr) auto; gap: 16px; }
+.finanzas-resumen dt, .finanzas-totales dt { font-weight: 700; }
+.finanzas-resumen dd, .finanzas-totales dd { margin: 0; text-align: right; }
+.finanzas-totales { justify-self: end; min-width: 280px; }
+.finanzas-totales div:last-child { border-top: 1px solid var(--line); padding-top: 10px; font-size: 1.1rem; }
+.finanzas-pendiente { padding: 12px 14px; border: 1px solid var(--warning); border-radius: 14px; }
+@media (max-width: 600px) {
+    .finanzas-filtros { grid-template-columns: minmax(0, 1fr); }
+    .finanzas-totales { justify-self: stretch; min-width: 0; }
+}

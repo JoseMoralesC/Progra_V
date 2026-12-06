@@ -8,6 +8,8 @@ public interface PagoRepository extends JpaRepository<Pago, Integer> {
 
     List<Pago> findByPeriodoId(Integer periodoId);
 
+    List<Pago> findByFacturaIdOrderByFechaPagoDesc(Integer facturaId);
+
     boolean existsByFacturaIdAndEstado(Integer facturaId, String estado);
 }
 

@@ -63,6 +63,16 @@ public static class CatalogoRutas
         rutas.Add(new("/gateway/mat/matricula/propia", "/matricula/propia", "Matricula", 8085,
             ["GET", "POST"], ["ESTUDIANTE"], ExigeModulo: false));
 
+        // WEB8: Factura deriva el estudiante de la sesión; el navegador no envía su identificación.
+        rutas.Add(new("/gateway/estudiante/facturas", "/factura/propio", "Factura", 8093,
+            ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
+        rutas.Add(new("/gateway/estudiante/facturas", "/factura/propio", "Factura", 8093,
+            ["GET"], ["ESTUDIANTE"], Subrutas: true, ExigeModulo: false));
+        rutas.Add(new("/gateway/estudiante/pagos", "/pago/propio", "Pago", 8094,
+            ["GET"], ["ESTUDIANTE"], ExigeModulo: false));
+        rutas.Add(new("/gateway/estudiante/pagos", "/pago/propio", "Pago", 8094,
+            ["GET"], ["ESTUDIANTE"], Subrutas: true, ExigeModulo: false));
+
         // Lectura de configuración usada por las pantallas para paginar.
         rutas.Add(new("/gateway/admin/configuracion/paginacion", "/parametro/TAMPAG", "Parametro", 5161, ["GET"], Admin));
         rutas.Add(new("/gateway/admin/carga/roles", "/rol", "Rol", 5160, ["GET"], Admin));
@@ -93,6 +103,8 @@ public static class CatalogoRutas
             rutas.Add(new($"/gateway/mat/{recurso}", $"/{recurso}", servicio, puerto, Crud, Admin, true));
         rutas.Add(new("/gateway/mat/historialacademico", "/historialacademico", "HistorialAcademico", 8090,
             ["GET"], ["ADMINISTRADOR", "PROFESOR"]));
+        rutas.Add(new("/gateway/mat/historialacademico/alumnos", "/historialacademico/alumnos",
+            "HistorialAcademico", 8090, ["GET"], Profesor));
         foreach (var (recurso, servicio, puerto) in new[] {
             ("factura", "Factura", 8093), ("pago", "Pago", 8094), ("notificar", "Notificacion", 8095) })
             rutas.Add(new($"/gateway/fin/{recurso}", $"/{recurso}", servicio, puerto, Crud, Admin, true));

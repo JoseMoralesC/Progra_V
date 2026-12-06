@@ -14,6 +14,7 @@ public record FacturaResponse(
     BigDecimal total,
     String estado,
     LocalDateTime fechaFactura,
+    String motivoAnulacion,
     List<FacturaDetalleResponse> detalles
 ) {
     public static FacturaResponse desde(
@@ -29,6 +30,7 @@ public record FacturaResponse(
             factura.getTotal(),
             factura.getEstado(),
             factura.getFechaFactura(),
+            factura.getMotivoAnulacion(),
             detalles.stream().map(FacturaDetalleResponse::desde).toList()
         );
     }

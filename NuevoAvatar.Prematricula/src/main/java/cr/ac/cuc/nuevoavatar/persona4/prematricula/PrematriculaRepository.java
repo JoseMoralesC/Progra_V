@@ -104,12 +104,23 @@ public class PrematriculaRepository {
         return datos.buscar("Periodo","Periodo","PeriodoId",id).map(r -> new DatosPrematricula.Periodo(id,cr.ac.cuc.nuevoavatar.integracion.DatosRemotos.fecha(r,"FechaInicio")));
     }
 
-    public boolean existePrematricula(String identificacion, Integer carreraId, Integer periodoId, Integer excluirId) {
-        String sql = "SELECT COUNT(*) FROM matricula.Prematricula WHERE IdentificacionEstudiante = ? AND CarreraId = ? AND PeriodoId = ?"
-                + (excluirId == null ? "" : " AND PrematriculaId <> ?");
-        Integer cantidad = excluirId == null
-                ? jdbc.queryForObject(sql, Integer.class, identificacion.trim(), carreraId, periodoId)
-                : jdbc.queryForObject(sql, Integer.class, identificacion.trim(), carreraId, periodoId, excluirId);
+    public boolean existePrematricula(String identificacion, List<Integer> cursos,
+            Integer periodoId, Integer excluirId) {
+        String marcadores = String.join(", ", java.util.Collections.nCopies(cursos.size(), "?"));
+        String sql = """
+                SELECT COUNT(*)
+                FROM matricula.Prematricula p WITH (UPDLOCK, HOLDLOCK)
+                INNER JOIN matricula.PrematriculaCurso pc WITH (UPDLOCK, HOLDLOCK)
+                    ON pc.PrematriculaId = p.PrematriculaId
+                WHERE p.IdentificacionEstudiante = ? AND p.PeriodoId = ?
+                  AND pc.CursoId IN (
+                """ + marcadores + ")" + (excluirId == null ? "" : " AND p.PrematriculaId <> ?");
+        var parametros = new ArrayList<Object>();
+        parametros.add(identificacion.trim());
+        parametros.add(periodoId);
+        parametros.addAll(cursos);
+        if (excluirId != null) parametros.add(excluirId);
+        Integer cantidad = jdbc.queryForObject(sql, Integer.class, parametros.toArray());
         return cantidad != null && cantidad > 0;
     }
 

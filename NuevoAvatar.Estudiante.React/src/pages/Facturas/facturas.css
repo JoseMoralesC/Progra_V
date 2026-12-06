@@ -1,0 +1,31 @@
+.facturas { display: grid; gap: 18px; }
+.facturas-filtros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 12px; margin-bottom: 18px; }
+.facturas-filtros input, .facturas-filtros select { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; background: var(--glass-strong); color: var(--text); }
+.facturas-tabla { overflow-x: auto; }
+.facturas-tabla table { width: 100%; border-collapse: collapse; }
+.facturas-tabla th, .facturas-tabla td { padding: 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.factura-formulario { display: grid; gap: 16px; }
+.factura-formulario select { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; background: var(--glass-strong); color: var(--text); }
+.factura-formulario-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.factura-anulacion { display: grid; gap: 16px; }
+.factura-anulacion textarea { width: 100%; min-height: 110px; resize: vertical; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; background: var(--glass-strong); color: var(--text); }
+.factura-documento { display: grid; gap: 20px; }
+.factura-encabezado { display: flex; justify-content: space-between; align-items: start; gap: 24px; }
+.factura-encabezado h2 { margin-bottom: 6px; }
+.factura-encabezado p { margin: 0; }
+.factura-encabezado dl, .factura-totales { display: grid; gap: 8px; margin: 0; }
+.factura-encabezado dl div, .factura-totales div { display: grid; grid-template-columns: minmax(100px, 1fr) auto; gap: 16px; }
+.factura-encabezado dt, .factura-totales dt { font-weight: 700; }
+.factura-encabezado dd, .factura-totales dd { margin: 0; text-align: right; }
+.factura-detalle { overflow-x: auto; }
+.factura-detalle table { width: 100%; border-collapse: collapse; }
+.factura-detalle th, .factura-detalle td { padding: 12px; text-align: left; border-bottom: 1px solid var(--line); }
+.factura-detalle th:last-child, .factura-detalle td:last-child { text-align: right; }
+.factura-totales { justify-self: end; min-width: 280px; }
+.factura-totales div:last-child { border-top: 1px solid var(--line); padding-top: 10px; font-size: 1.1rem; }
+.factura-documento-acciones { display: flex; justify-content: flex-end; }
+@media (max-width: 600px) {
+    .facturas-filtros { grid-template-columns: minmax(0, 1fr); }
+    .factura-encabezado { display: grid; }
+    .factura-totales { justify-self: stretch; min-width: 0; }
+}

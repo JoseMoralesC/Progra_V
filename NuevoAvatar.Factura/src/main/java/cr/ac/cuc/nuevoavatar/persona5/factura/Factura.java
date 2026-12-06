@@ -47,6 +47,9 @@ public class Factura {
     @Column(name = "FechaFactura", nullable = false)
     private LocalDateTime fechaFactura;
 
+    @Column(name = "MotivoAnulacion", length = 500)
+    private String motivoAnulacion;
+
     public Integer getId() { return id; }
     public Integer getMatriculaId() { return matriculaId; }
     public void setMatriculaId(Integer matriculaId) { this.matriculaId = matriculaId; }
@@ -67,6 +70,10 @@ public class Factura {
     public LocalDateTime getFechaFactura() { return fechaFactura; }
     public void setFechaFactura(LocalDateTime fechaFactura) {
         this.fechaFactura = fechaFactura;
+    }
+    public String getMotivoAnulacion() { return motivoAnulacion; }
+    public void setMotivoAnulacion(String motivoAnulacion) {
+        this.motivoAnulacion = motivoAnulacion;
     }
 }
 

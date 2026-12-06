@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'mensajes.dart';
+import 'prematricula.dart';
 import 'sesion.dart';
 
 class InicioResumen extends StatefulWidget {
@@ -98,8 +99,15 @@ class _InicioResumenState extends State<InicioResumen> {
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             OutlinedButton.icon(
-                onPressed: () => mostrarMensaje(
-                    context, 'La prematrícula aún no está disponible.'),
+                onPressed: () async {
+                  final resultado = await Navigator.of(context).push<String>(
+                    MaterialPageRoute(builder: (_) => PrematriculaPage(sesion: widget.sesion)),
+                  );
+                  if (resultado != null && context.mounted) {
+                    mostrarMensaje(context, resultado);
+                    await _cargar();
+                  }
+                },
                 icon: const Icon(Icons.event_note_outlined),
                 label: const Text('Prematrícula')),
             OutlinedButton.icon(

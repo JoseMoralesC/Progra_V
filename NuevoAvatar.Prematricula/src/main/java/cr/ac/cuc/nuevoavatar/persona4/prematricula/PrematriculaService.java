@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.stream.Collectors;
 import cr.ac.cuc.nuevoavatar.persona4.expediente.ExpedienteRepository;
 import cr.ac.cuc.nuevoavatar.persona4.seguridad.BitacoraService;
 import cr.ac.cuc.nuevoavatar.persona4.seguridad.SeguridadClient;
@@ -71,11 +73,31 @@ public class PrematriculaService {
     }
 
     @Transactional(readOnly = true)
-    public List<PrematriculaResponse> obtenerTodos(String token, String usuario) {
+    public List<PrematriculaResponse> obtenerTodos(Integer periodoId, Integer carreraId, Integer cursoId,
+            String estudiante, String token, String usuario) {
         validarAdministrador(token, usuario);
-        var datos = repositorio.obtenerTodos();
+        Set<Integer> periodosFuturos = repositorio.opciones(LocalDate.now(reloj)).periodos().stream()
+                .map(OpcionesPrematriculaResponse.PeriodoOpcion::id)
+                .collect(Collectors.toSet());
+        String identificacion = estudiante == null ? "" : estudiante.strip().toLowerCase(Locale.ROOT);
+        var datos = repositorio.obtenerTodos().stream()
+                .filter(item -> periodosFuturos.contains(item.periodoId()))
+                .filter(item -> periodoId == null || periodoId.equals(item.periodoId()))
+                .filter(item -> carreraId == null || carreraId.equals(item.carreraId()))
+                .filter(item -> cursoId == null || item.cursos().contains(cursoId))
+                .filter(item -> identificacion.isEmpty()
+                        || item.identificacionEstudiante().toLowerCase(Locale.ROOT).contains(identificacion))
+                .toList();
         bitacora.consulta(token, usuario, "prematriculas");
         return datos;
+    }
+
+    @Transactional(readOnly = true)
+    public OpcionesPrematriculaResponse opcionesAdministrativas(String token, String usuario) {
+        validarAdministrador(token, usuario);
+        var opciones = repositorio.opciones(LocalDate.now(reloj));
+        bitacora.consulta(token, usuario, "opciones de prematricula");
+        return opciones;
     }
 
     @Transactional(readOnly = true)
@@ -191,6 +213,9 @@ public class PrematriculaService {
     private void validar(PrematriculaRequest datos) {
         var errores = validator.validate(datos);
         if (!errores.isEmpty()) throw new ConstraintViolationException(errores);
+        if (datos.cursos().stream().distinct().count() != datos.cursos().size()) {
+            throw invalido("No se puede repetir un curso en la solicitud");
+        }
         if (!estudiantes.existe(datos.identificacionEstudiante().trim())) throw invalido("El estudiante no existe");
         if (!repositorio.existeCarrera(datos.carreraId())) throw invalido("La carrera no existe");
 
@@ -206,9 +231,10 @@ public class PrematriculaService {
     }
 
     private void validarDuplicado(PrematriculaRequest datos, Integer excluirId) {
-        if (repositorio.existePrematricula(datos.identificacionEstudiante(), datos.carreraId(), datos.periodoId(), excluirId)) {
+        if (repositorio.existePrematricula(datos.identificacionEstudiante(), datos.cursos(),
+                datos.periodoId(), excluirId)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "El estudiante ya tiene una prematrícula para esa carrera y período");
+                    "El estudiante ya tiene una prematrícula para uno de los cursos en ese período");
         }
     }
 

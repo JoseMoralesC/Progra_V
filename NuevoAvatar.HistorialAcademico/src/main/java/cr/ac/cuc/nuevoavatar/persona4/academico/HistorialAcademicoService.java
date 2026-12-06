@@ -49,6 +49,15 @@ public class HistorialAcademicoService {
         return obtener(tipo, identificacion, token, usuario, false, profesor ? sesion.profesorId() : null);
     }
 
+    public List<HistorialAcademicoRepository.Alumno> alumnos(String token, String usuario) {
+        var sesion = seguridad.obtenerSesion(token);
+        if (!sesion.usuarioID().equalsIgnoreCase(usuario) || !"PROFESOR".equalsIgnoreCase(sesion.rol())
+                || sesion.profesorId() == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Consulta de alumnos no autorizada");
+        }
+        return repositorio.alumnosDelProfesor(sesion.profesorId());
+    }
+
     private List<HistorialAcademicoResponse> obtener(String tipo, String identificacion,
             String token, String usuario, boolean propio, Integer profesorId) {
         if (tipo == null || tipo.isBlank() || identificacion == null || identificacion.isBlank()) {
@@ -56,10 +65,13 @@ public class HistorialAcademicoService {
                     "El tipo y la identificacion del estudiante son obligatorios");
         }
         String numero = identificacion.trim();
+        var intentos = repositorio.obtenerIntentos(numero, profesorId);
+        if (profesorId != null && intentos.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "El alumno no está asignado a tus grupos");
+        }
         if (!repositorio.existeEstudiante(tipo.trim(), numero)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "El estudiante no existe con los datos indicados");
         }
-        var intentos = repositorio.obtenerIntentos(numero, profesorId);
         var grupos = new HashSet<String>();
         for (var intento : intentos) {
             // MAT5 identifica el intento por curso/grupo; una ambiguedad no debe mezclar notas.

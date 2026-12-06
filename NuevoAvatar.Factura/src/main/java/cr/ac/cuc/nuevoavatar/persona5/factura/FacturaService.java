@@ -1,12 +1,18 @@
 package cr.ac.cuc.nuevoavatar.persona5.factura;
 
+import tools.jackson.databind.json.JsonMapper;
+import static cr.ac.cuc.nuevoavatar.integracion.AuditoriaFiable.registrarMovimientoHttp;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import cr.ac.cuc.nuevoavatar.persona5.matricula.Matricula;
 import cr.ac.cuc.nuevoavatar.persona5.matricula.MatriculaRepository;
+import cr.ac.cuc.nuevoavatar.persona5.seguridad.SeguridadClient;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,23 +20,30 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class FacturaService {
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private static final BigDecimal COSTO_CURSO = new BigDecimal("30000.00");
     private static final BigDecimal IMPUESTO = new BigDecimal("0.02");
     private static final String DETALLE = "Servicios estudiantiles";
+    private static final Set<String> ESTADOS = Set.of(
+        Factura.PENDIENTE, Factura.PAGADA, Factura.ANULADA);
 
     private final FacturaRepository facturas;
     private final FacturaDetalleRepository detalles;
     private final MatriculaRepository matriculas;
+    private final SeguridadClient seguridad;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public FacturaService(
             FacturaRepository facturas,
             FacturaDetalleRepository detalles,
-            MatriculaRepository matriculas, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+            MatriculaRepository matriculas,
+            SeguridadClient seguridad,
+            org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.facturas = facturas;
         this.detalles = detalles;
         this.matriculas = matriculas;
+        this.seguridad = seguridad;
         this.jdbc = jdbc;
     }
 
@@ -74,12 +87,12 @@ public class FacturaService {
             guardada,
             List.of(detalles.saveAndFlush(detalle))
         );
-        cr.ac.cuc.nuevoavatar.integracion.AuditoriaFiable.registrarMovimientoHttp("Creación de factura: " + actual);
+        registrarMovimientoHttp("Creación de factura: " + JSON.writeValueAsString(actual));
         return actual;
     }
 
     @Transactional
-    public FacturaResponse reversar(Integer id) {
+    public FacturaResponse reversar(Integer id, ReversarFacturaRequest request) {
         Factura factura = facturas.bloquearPorId(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Factura no encontrada"));
         var anterior = respuesta(factura);
         if (Factura.PAGADA.equals(factura.getEstado())) {
@@ -88,10 +101,19 @@ public class FacturaService {
                 "No se puede reversar una factura pagada"
             );
         }
+        if (Factura.ANULADA.equals(factura.getEstado())) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "La factura ya se encuentra anulada"
+            );
+        }
+        String motivo = request.motivo().trim();
         factura.setEstado(Factura.ANULADA);
+        factura.setMotivoAnulacion(motivo);
         Factura guardada = facturas.saveAndFlush(factura);
         var actual = respuesta(guardada);
-        cr.ac.cuc.nuevoavatar.integracion.AuditoriaFiable.registrarMovimientoHttp("Modificación de factura. Motivo: Reverso. Anterior: " + anterior + " Actual: " + actual);
+        registrarMovimientoHttp("Modificación de factura. Anterior: " + JSON.writeValueAsString(anterior)
+            + " Actual: " + JSON.writeValueAsString(actual));
         return actual;
     }
 
@@ -101,11 +123,49 @@ public class FacturaService {
     }
 
     @Transactional(readOnly = true)
-    public List<FacturaResponse> listarPorPeriodo(Integer periodoId) {
-        return facturas.findByPeriodoId(periodoId)
+    public List<MatriculaFacturableResponse> listarMatriculasDisponibles() {
+        return matriculas.findByEstado(Matricula.ACTIVA).stream()
+            .filter(matricula -> !facturas.existsByMatriculaIdAndEstadoNot(
+                matricula.getId(), Factura.ANULADA))
+            .map(MatriculaFacturableResponse::desde)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FacturaResponse> listar(Integer periodoId, String estudiante, String estado) {
+        String estudianteFiltro = estudiante == null || estudiante.isBlank()
+            ? null : estudiante.strip();
+        String estadoFiltro = estado == null || estado.isBlank()
+            ? null : estado.strip().toUpperCase(Locale.ROOT);
+        if (estadoFiltro != null && !ESTADOS.contains(estadoFiltro)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El estado de factura no es válido");
+        }
+        return facturas.filtrar(periodoId, estudianteFiltro, estadoFiltro)
             .stream()
             .map(this::respuesta)
             .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<FacturaResponse> listarPropias(Integer periodoId, String estado,
+            String token, String usuario) {
+        String identificacion = identidadEstudiante(token, usuario);
+        String estadoFiltro = normalizarEstado(estado);
+        return facturas.filtrarPropias(identificacion, periodoId, estadoFiltro)
+            .stream()
+            .map(this::respuesta)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public FacturaResponse obtenerPropia(Integer id, String token, String usuario) {
+        String identificacion = identidadEstudiante(token, usuario);
+        Factura factura = facturas.findByIdAndIdentificacionEstudiante(id, identificacion)
+            .orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "Factura no encontrada"
+            ));
+        return respuesta(factura);
     }
 
     @Transactional(readOnly = true)
@@ -124,6 +184,45 @@ public class FacturaService {
             factura,
             detalles.findByFacturaId(factura.getId())
         );
+    }
+
+    private String normalizarEstado(String estado) {
+        String estadoFiltro = estado == null || estado.isBlank()
+            ? null : estado.strip().toUpperCase(Locale.ROOT);
+        if (estadoFiltro != null && !ESTADOS.contains(estadoFiltro)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El estado de factura no es válido");
+        }
+        return estadoFiltro;
+    }
+
+    private String identidadEstudiante(String token, String usuario) {
+        SeguridadClient.SesionActual sesion = seguridad.obtenerSesion(token);
+        if (!sesion.usuarioID().equalsIgnoreCase(usuario)) {
+            throw new ResponseStatusException(
+                HttpStatus.UNAUTHORIZED,
+                "La identidad de sesión no coincide con el token"
+            );
+        }
+        if (!"ESTUDIANTE".equals(sesion.rol().strip().toUpperCase(Locale.ROOT))) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "La operación requiere el rol ESTUDIANTE"
+            );
+        }
+        if (sesion.estudianteId() == null || sesion.estudianteId().isBlank()
+                || sesion.identificacion() == null || sesion.identificacion().isBlank()) {
+            throw new ResponseStatusException(
+                HttpStatus.NOT_FOUND,
+                "No hay un expediente vinculado a la sesión"
+            );
+        }
+        if (!sesion.estudianteId().equals(sesion.identificacion())) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "El vínculo de sesión con el expediente es inconsistente"
+            );
+        }
+        return sesion.estudianteId();
     }
 
     private ResponseStatusException invalido(String mensaje) {
