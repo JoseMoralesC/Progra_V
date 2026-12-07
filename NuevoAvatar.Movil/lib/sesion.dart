@@ -378,6 +378,32 @@ class Sesion extends ChangeNotifier {
     return datos;
   }
 
+  Future<int> contarFacturasPendientes() async {
+    final destino = _uri('/gateway/estudiante/facturas')
+        .replace(queryParameters: {'estado': 'PENDIENTE'});
+    final respuesta = await _solicitarConSesion(
+      (tokens) => _enviar(
+        () => _cliente.get(
+          destino,
+          headers: _cabeceras({'Authorization': 'Bearer ${tokens.acceso}'}),
+        ),
+      ),
+    );
+    if (respuesta.statusCode != 200) {
+      throw const ErrorSesion('No se pudieron consultar las facturas.');
+    }
+    try {
+      final datos = jsonDecode(utf8.decode(respuesta.bodyBytes));
+      if (datos is List &&
+          datos.every((item) => item is Map && item['estado'] == 'PENDIENTE')) {
+        return datos.length;
+      }
+    } on FormatException {
+      // Se informa una respuesta inválida sin mostrar su contenido.
+    }
+    throw const ErrorSesion('El servicio devolvió una respuesta inválida.');
+  }
+
   Future<List<dynamic>> obtenerPrematriculas() async {
     final respuesta = await _solicitarConSesion(
       (tokens) => _enviar(
