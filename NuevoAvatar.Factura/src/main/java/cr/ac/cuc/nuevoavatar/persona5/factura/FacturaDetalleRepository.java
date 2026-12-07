@@ -8,5 +8,6 @@ public interface FacturaDetalleRepository
         extends JpaRepository<FacturaDetalle, Integer> {
 
     List<FacturaDetalle> findByFacturaId(Integer facturaId);
+    List<FacturaDetalle> findByFacturaIdInOrderByIdAsc(List<Integer> facturaIds);
 }
 

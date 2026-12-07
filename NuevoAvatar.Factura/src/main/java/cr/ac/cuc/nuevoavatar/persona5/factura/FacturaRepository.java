@@ -41,5 +41,8 @@ public interface FacturaRepository extends JpaRepository<Factura, Integer> {
     long countByPeriodoIdAndEstado(Integer periodoId, String estado);
 
     boolean existsByMatriculaIdAndEstadoNot(Integer matriculaId, String estado);
+
+    @org.springframework.data.jpa.repository.Query("SELECT DISTINCT f.matriculaId FROM Factura f WHERE f.estado <> :estado")
+    List<Integer> matriculasConFacturaVigente(@org.springframework.data.repository.query.Param("estado") String estado);
 }
 
