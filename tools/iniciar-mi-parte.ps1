@@ -56,7 +56,7 @@ function Get-Entry([string]$Name) {
 }
 
 function Test-ServiceArtifacts([Parameter(Mandatory=$true)][pscustomobject]$Entry) {
-    $dir = Join-Path $Root ("NuevoAvatar." + $Entry.name)
+    $dir = Join-Path $Root ('microservicios/NuevoAvatar.' + $Entry.name)
     if (!(Test-Path -LiteralPath $dir -PathType Container)) { Stop-Startup "No existe la carpeta NuevoAvatar.$($Entry.name)." }
     if ($Entry.kind -eq 'java') {
         $jars = @(Get-ChildItem -LiteralPath (Join-Path $dir 'target') -Filter '*.jar' -ErrorAction SilentlyContinue)
@@ -122,7 +122,7 @@ if ($runtimeList -notmatch '(?m)^Microsoft\.NETCore\.App\s+8\.') { Stop-Startup 
 if ($runtimeList -notmatch '(?m)^Microsoft\.AspNetCore\.App\s+8\.') { Stop-Startup 'Falta Microsoft.AspNetCore.App 8.x, requerido por los microservicios ASP.NET Core net8.0.' }
 if (!(Test-Command 'node')) { Stop-Startup 'No se encontró Node.js en PATH.' }
 if (!(Test-Command 'npm.cmd')) { Stop-Startup 'No se encontró npm en PATH.' }
-$reactDir = Join-Path $Root 'NuevoAvatar.Estudiante.React'
+$reactDir = Join-Path $Root 'web/NuevoAvatar.Estudiante.React'
 if (!(Test-Path -LiteralPath (Join-Path $reactDir 'node_modules/vite/bin/vite.js') -PathType Leaf)) { Stop-Startup 'No están disponibles las dependencias locales de React/Vite. No se instalarán paquetes automáticamente.' }
 
 [string[]]$serviceNames = @('Bitacora','Rol','Parametro','Modulo','Direccion','Carrera','Curso','Periodo','Institucion','Usuario','Autenticacion','Expediente','Prematricula')
@@ -144,7 +144,7 @@ if (!(Test-Path -LiteralPath (Join-Path $gatewayOutput ($gatewayProject[0].BaseN
 if (!(Test-Path -LiteralPath (Join-Path $reactDir 'package.json') -PathType Leaf)) { Stop-Startup 'Falta el package.json de React.' }
 
 $apps = @()
-foreach ($entry in $selected.ToArray()) { $apps += [pscustomobject]@{Name=[string]$entry.name; Port=[int]$entry.port; Kind=[string]$entry.kind; Directory=(Join-Path $Root ('NuevoAvatar.' + [string]$entry.name)); Project=$null} }
+foreach ($entry in $selected.ToArray()) { $apps += [pscustomobject]@{Name=[string]$entry.name; Port=[int]$entry.port; Kind=[string]$entry.kind; Directory=(Join-Path $Root ('microservicios/NuevoAvatar.' + [string]$entry.name)); Project=$null} }
 $apps += [pscustomobject]@{Name='Gateway'; Port=5080; Kind='dotnet'; Directory=$gatewayDir; Project=$gatewayProject[0].FullName}
 $apps += [pscustomobject]@{Name='React estudiante'; Port=4175; Kind='react'; Directory=$reactDir; Project=$null}
 

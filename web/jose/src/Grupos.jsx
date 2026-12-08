@@ -1,6 +1,6 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal } from '../../ramses/src/Modal.jsx';
-import { RowActionsMenu } from '../../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
+import { RowActionsMenu } from '../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
 
 const ruta = '/gateway/admin/grupo';
 const vacio = { numeroGrupo: '', cursoId: '', profesorId: '', periodoId: '', horario: '', cupo: '' };
@@ -56,7 +56,7 @@ export function Grupos({ cliente, usuario }) {
     {!modal && error && <p role="alert" className="aviso error">{error}</p>}{mensaje && <p role="status" className="aviso">{mensaje}</p>}
     <div className="panel"><table><thead><tr><th>Número</th><th>Curso</th><th>Periodo</th><th>Profesor</th><th>Horario</th><th>Cupo</th><th>Acciones</th></tr></thead><tbody>{visibles.map(g => <tr key={g.grupoId}><td>{g.numeroGrupo}</td><td>{nombreCurso(g.cursoId)}</td><td>{nombrePeriodo(g.periodoId)}</td><td>{nombreProfesor(g.profesorId)}</td><td>{g.horario}</td><td>{g.cupo}</td><td><RowActionsMenu rowLabel={`Grupo ${g.numeroGrupo}`} actions={[{ label: 'Editar', onSelect: () => abrir(g) }, { label: 'Eliminar', danger: true, onSelect: () => { abrir(g); setModal('eliminar'); } }]} /></td></tr>)}</tbody></table>{cargando ? <p role="status">Cargando grupos…</p> : !visibles.length && <p>No hay grupos para mostrar.</p>}</div>
     {(modal === 'crear' || modal === 'editar') && <Modal titulo={modal === 'crear' ? 'Crear grupo' : 'Editar grupo'} error={error} onClose={() => setModal('')} actions={<><button className="btn btn-soft" onClick={() => setModal('')}>Cancelar</button><button className="btn btn-primary" form="form-grupo" type="submit">Guardar</button></>}><form id="form-grupo" onSubmit={guardar} className="form-grid">
-      <label className="field">Número<input type="number" min="1" required value={form.numeroGrupo} onChange={e => setForm({ ...form, numeroGrupo: e.target.value })}/></label>
+      <label className="field">Número único de grupo<input type="number" min="1" required value={form.numeroGrupo} onChange={e => setForm({ ...form, numeroGrupo: e.target.value })}/></label>
       <label className="field">Curso<select required value={form.cursoId} onChange={e => setForm({ ...form, cursoId: e.target.value })}><option value="">Seleccionar</option>{cursos.map(c => <option key={c.cursoId} value={c.cursoId}>{c.nombre}</option>)}</select></label>
       <label className="field">Profesor<select required disabled={esProfesor} value={form.profesorId} onChange={e => setForm({ ...form, profesorId: e.target.value })}><option value="">Seleccionar</option>{profesores.map(p => <option key={p.id} value={p.id}>{p.nombreCompleto}</option>)}</select></label>
       <label className="field">Periodo<select required value={form.periodoId} onChange={e => setForm({ ...form, periodoId: e.target.value })}><option value="">Seleccionar</option>{periodos.map(p => <option key={p.periodoId} value={p.periodoId}>{p.anio}-{p.numeroPeriodo}</option>)}</select></label>

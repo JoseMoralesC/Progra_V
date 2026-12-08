@@ -10,7 +10,7 @@ parser=argparse.ArgumentParser();parser.add_argument("--servicio");args=parser.p
 services=json.loads((root/"tools/servicios.json").read_text())
 for service in services:
     if service["kind"]!="java" or (args.servicio and service["name"]!=args.servicio):continue
-    folder=root/("NuevoAvatar."+service["name"])
+    folder=root/"microservicios"/("NuevoAvatar."+service["name"])
     artifacts=list((folder/"target").glob("*.jar"))
     if len(artifacts)!=1:raise SystemExit("Falta un jar unico de "+service["name"])
     with zipfile.ZipFile(artifacts[0]) as archive:

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from './Modal.jsx';
-import { RowActionsMenu } from '../../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
+import { RowActionsMenu } from '../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
 import { MAX_PAGINA, paginar, periodosApi, validarPeriodo } from './periodos-api.js';
 const vacio = { anio: new Date().getFullYear(), numeroPeriodo: 1, fechaInicio: '', fechaFin: '' };
 export function Periodos({ cliente }) {

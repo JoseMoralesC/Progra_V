@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RowActionsMenu } from '../../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
+import { RowActionsMenu } from '../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
 import { Modal } from './Modal.jsx'; import { cursosApi, MAX_PAGINA, paginar, validarCurso } from './cursos-api.js';
 const vacio = { carreraId: '', nivel: 1, nombre: '' };
 export function Cursos({ cliente }) {

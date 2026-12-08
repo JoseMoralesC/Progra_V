@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from './Modal.jsx';
-import { RowActionsMenu } from '../../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
+import { RowActionsMenu } from '../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
 import { carrerasApi, MAX_PAGINA, paginar, validarCarrera } from './carreras-api.js';
 const vacio = { nombre: '', institucionId: '', directorProfesorId: '' };
 export function Carreras({ cliente }) {
