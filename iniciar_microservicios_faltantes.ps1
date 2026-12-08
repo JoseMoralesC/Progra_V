@@ -51,7 +51,7 @@ foreach ($servicio in $pendientes) {
     }
 
     if ($servicio.Java) {
-        $target = Join-Path (Join-Path $Raiz "NuevoAvatar.$nombre") 'target'
+        $target = Join-Path (Join-Path $Raiz "microservicios/NuevoAvatar.$nombre") 'target'
         $jar = @(Get-ChildItem -LiteralPath $target -Filter '*.jar' -File -ErrorAction SilentlyContinue |
             Where-Object { $_.Name -notmatch '(original|sources|javadoc)' })
         if ($jar.Count -eq 0) {

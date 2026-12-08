@@ -9,7 +9,7 @@
     <ProjectReference Include="../NuevoAvatar.Gateway/NuevoAvatar.Gateway.csproj" />
     <ProjectReference Include="../NuevoAvatar.Seguridad.Abstract/NuevoAvatar.Seguridad.Abstract.csproj" />
     <ProjectReference Include="../NuevoAvatar.Seguridad.DataAccess/NuevoAvatar.Seguridad.DataAccess.csproj" />
-    <Compile Include="../NuevoAvatar.Autenticacion/AuditoriaSesionMiddleware.cs" Link="AuditoriaSesionMiddleware.cs" />
+    <Compile Include="../microservicios/NuevoAvatar.Autenticacion/AuditoriaSesionMiddleware.cs" Link="AuditoriaSesionMiddleware.cs" />
     <Using Include="Microsoft.AspNetCore.Http" />
     <Using Include="Microsoft.Extensions.Logging" />
   </ItemGroup>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal } from './Modal.jsx';
-import { RowActionsMenu } from '../../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
+import { RowActionsMenu } from '../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
 import { MAX_PAGINA, moduloApi, paginar, validarModulo } from './modulos-api.js';
 const vacio = { idModulo: '', nombreModulo: '', activo: true, orden: 0 };
 export function Modulos({ cliente }) {

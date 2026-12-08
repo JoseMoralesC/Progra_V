@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from './Modal.jsx';
-import { RowActionsMenu } from '../../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
+import { RowActionsMenu } from '../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
 import { MAX_PAGINA, profesoresApi, validarProfesor } from './profesores-api.js';
 const vacio = { tipoIdentificacion: 'Cédula', identificacion: '', email: '', nombreCompleto: '', fechaNacimiento: '', telefonos: [''] };
 export function Profesores({ cliente }) {

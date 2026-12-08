@@ -110,7 +110,7 @@ Desktop.ini
 
 # Local outputs, legacy folders and external assignments
 outputs/
-services/
+/services/
 tarea-corta-3-llms-agentes/
 
 # =========================================================
@@ -178,6 +178,29 @@ __pycache__/
 # Modulos web A2
 node_modules/
 dist/
+
+# Archivos existentes trasladados con los proyectos web y movil
+!web/Estudiante.ConsumoWeb/Estudiante.ConsumoWeb/wwwroot/lib/*/dist/
+!web/Usuario.ConsumoWeb/NuevoAvatar.Web/wwwroot/lib/*/dist/
+!web/NuevoAvatar.Estudiante.React/tests/
+!web/NuevoAvatar.Estudiante.React/tests/dashboard/
+!web/NuevoAvatar.Estudiante.React/tests/dashboard/fixture.jsx
+!web/NuevoAvatar.Estudiante.React/tests/dashboard/index.html
+!mobile/NuevoAvatar.Movil/test/
+!mobile/NuevoAvatar.Movil/test/prematricula_test.dart
+!microservicios/NuevoAvatar.Factura/src/test/
+!microservicios/NuevoAvatar.Pago/src/test/
+!microservicios/NuevoAvatar.Prematricula/src/test/
+!microservicios/NuevoAvatar.Usuario/src/test/
+!microservicios/NuevoAvatar.Factura/src/test/java/cr/ac/cuc/nuevoavatar/persona5/factura/Web8FacturaServiceTest.java
+!microservicios/NuevoAvatar.Factura/src/test/java/cr/ac/cuc/nuevoavatar/persona5/seguridad/Web8AutorizacionInterceptorTest.java
+!microservicios/NuevoAvatar.Factura/src/test/java/cr/ac/cuc/nuevoavatar/persona5/seguridad/Web8BitacoraFilterTest.java
+!microservicios/NuevoAvatar.Pago/src/test/java/cr/ac/cuc/nuevoavatar/persona5/pago/Web8PagoServiceTest.java
+!microservicios/NuevoAvatar.Pago/src/test/java/cr/ac/cuc/nuevoavatar/persona5/seguridad/Web8AutorizacionInterceptorTest.java
+!microservicios/NuevoAvatar.Pago/src/test/java/cr/ac/cuc/nuevoavatar/persona5/seguridad/Web8BitacoraFilterTest.java
+!microservicios/NuevoAvatar.Prematricula/src/test/java/cr/ac/cuc/nuevoavatar/persona4/prematricula/ConfirmacionPrematriculaTest.java
+!microservicios/NuevoAvatar.Usuario/src/test/java/cr/ac/cuc/nuevoavatar/persona2/PruebaAuditoriaTransaccion.java
+!microservicios/NuevoAvatar.Usuario/src/test/java/cr/ac/cuc/nuevoavatar/persona2/PruebaConsultaAutomatica.java
 
 # Incluir toda la documentacion y evidencias del segundo avance
 !/docs/segundo_avance/

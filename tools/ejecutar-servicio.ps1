@@ -4,7 +4,7 @@ $taskRoot = Split-Path $PSScriptRoot -Parent
 $taskManifest = Get-Content (Join-Path $PSScriptRoot 'servicios.json') -Raw | ConvertFrom-Json
 $taskEntry = $taskManifest | Where-Object { $_.name -eq $Servicio }
 if (!$taskEntry) { throw 'Servicio desconocido.' }
-$taskDirectory = Join-Path $taskRoot "NuevoAvatar.$Servicio"
+$taskDirectory = Join-Path $taskRoot "microservicios/NuevoAvatar.$Servicio"
 . (Join-Path $PSScriptRoot 'urls-entorno.ps1')
 Cargar-EntornoLocal
 $taskOrigin = Obtener-OrigenServicio $Servicio

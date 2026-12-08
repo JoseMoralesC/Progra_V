@@ -7,7 +7,7 @@ if ($Servicio) {
     if (!$taskServices.Count) { throw 'Servicio desconocido.' }
 }
 foreach ($taskService in $taskServices) {
-    $taskDirectory = [IO.Path]::GetFullPath((Join-Path $taskRoot ('NuevoAvatar.' + $taskService.name)))
+    $taskDirectory = [IO.Path]::GetFullPath((Join-Path $taskRoot ('microservicios/NuevoAvatar.' + $taskService.name)))
     $taskTarget = [IO.Path]::GetFullPath((Join-Path $taskDirectory 'target'))
     # Maven clean elimina recursivamente su target: verifico el destino antes de invocarlo.
     if (!$taskDirectory.StartsWith($taskRoot + '\', [StringComparison]::OrdinalIgnoreCase) -or
@@ -18,7 +18,7 @@ foreach ($taskService in $taskServices) {
     Push-Location $taskDirectory
     try {
         if ($taskService.kind -eq 'java') {
-            $taskArguments = @('-q', '-f', (Join-Path $taskRoot 'pom.xml'), '-pl', ('NuevoAvatar.' + $taskService.name), '-am', 'clean', 'package')
+            $taskArguments = @('-q', '-f', (Join-Path $taskRoot 'pom.xml'), '-pl', ('microservicios/NuevoAvatar.' + $taskService.name), '-am', 'clean', 'package')
             if ($SinRed) { $taskArguments = @('-o') + $taskArguments }
             & .\mvnw.cmd @taskArguments
         } else {
