@@ -1,5 +1,8 @@
 .matriculas-page { display: grid; gap: 18px; min-width: 0; }
 .matriculas-page .page-head { margin-bottom: 0; }
+.matriculas-pestanas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 6px; border: 1px solid var(--line); border-radius: 16px; background: var(--glass); }
+.matriculas-pestanas button { min-height: 46px; padding: 10px 16px; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.matriculas-pestanas button.activa { border-color: var(--line); background: var(--glass-strong); box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 8%, transparent); }
 .matriculas-flujo { padding: 16px; }
 .matriculas-pasos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .matriculas-pasos li { min-width: 0; }
@@ -47,10 +50,18 @@
 .matriculas-listado-encabezado .instituciones-acciones { margin: 0; }
 .matriculas-filtros { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .matriculas-filtros select { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; background: var(--glass-strong); color: var(--text); font: inherit; }
+.matriculas-curso-combobox { position: relative; }
+.matriculas-curso-combobox input, .matriculas-busqueda-listado input { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; background: var(--glass-strong); color: var(--text); font: inherit; }
+.matriculas-curso-opciones { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; max-height: 240px; overflow-y: auto; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line); border-radius: 12px; background: var(--glass-strong); box-shadow: 0 12px 30px color-mix(in srgb, #000 20%, transparent); }
+.matriculas-curso-opciones button { width: 100%; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.matriculas-curso-opciones button:hover, .matriculas-curso-opciones button:focus-visible { background: var(--glass); }
+.matriculas-busqueda-listado { display: grid; gap: 7px; max-width: 600px; }
 .matriculas-listado-resumen { margin: 0; color: var(--muted); }
 .matriculas-listado-filas { display: grid; gap: 10px; }
 .matriculas-fila { min-width: 0; padding: 16px; border: 1px solid var(--line); border-radius: 15px; background: var(--glass-strong); }
-.matriculas-fila h3 { margin: 0 0 12px; overflow-wrap: anywhere; }
+.matriculas-fila-titulo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.matriculas-fila-titulo h3 { margin: 0; overflow-wrap: anywhere; }
+.matriculas-fila-titulo span { flex: 0 0 auto; color: var(--muted); font-weight: 700; }
 .matriculas-fila dl { display: grid; grid-template-columns: minmax(130px, .6fr) minmax(0, 1.4fr); gap: 8px 14px; margin: 0; }
 .matriculas-fila dt { color: var(--muted); font-weight: 700; }
 .matriculas-fila dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
@@ -68,5 +79,7 @@
     .matriculas-listado-encabezado { flex-direction: column; }
     .matriculas-listado-encabezado .instituciones-acciones { width: 100%; }
     .matriculas-listado-encabezado .instituciones-acciones .btn { flex: 1 1 auto; }
+    .matriculas-pestanas { grid-template-columns: minmax(0, 1fr); }
+    .matriculas-fila-titulo { align-items: flex-start; flex-direction: column; }
     .matriculas-filtros, .matriculas-fila dl { grid-template-columns: minmax(0, 1fr); }
 }

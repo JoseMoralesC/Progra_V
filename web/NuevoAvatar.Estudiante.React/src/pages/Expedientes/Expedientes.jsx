@@ -32,6 +32,10 @@ export function Expedientes({ cliente }) {
     const [formulario, setFormulario] = useState(null)
     const [estudianteSeleccionado, setEstudianteSeleccionado] = useState('')
     const [detalle, setDetalle] = useState(null)
+    const [cantonesDetalle, setCantonesDetalle] = useState([])
+    const [distritosDetalle, setDistritosDetalle] = useState([])
+    const [cargandoGeografiaDetalle, setCargandoGeografiaDetalle] = useState(false)
+    const [errorGeografiaDetalle, setErrorGeografiaDetalle] = useState('')
     const [pendiente, setPendiente] = useState(null)
     const [guardando, setGuardando] = useState(false)
     const [busqueda, setBusqueda] = useState('')
@@ -41,6 +45,7 @@ export function Expedientes({ cliente }) {
     const [intentoDistritos, setIntentoDistritos] = useState(0)
     const secuenciaCantones = useRef(0)
     const secuenciaDistritos = useRef(0)
+    const secuenciaDetalle = useRef(0)
 
     const cargarExpedientes = useCallback(async (carga = true) => {
         setCargando(true)
@@ -176,9 +181,61 @@ export function Expedientes({ cliente }) {
     }
 
     async function verDetalle(expediente) {
+        const consulta = ++secuenciaDetalle.current
         setError('')
-        try { setDetalle(await api.obtener(expediente.identificacion)) }
-        catch (e) { setError(e.message) }
+        setDetalle(null)
+        setCantonesDetalle([])
+        setDistritosDetalle([])
+        setErrorGeografiaDetalle('')
+        setCargandoGeografiaDetalle(false)
+        let datos
+        try {
+            datos = await api.obtener(expediente.identificacion)
+            if (consulta !== secuenciaDetalle.current) return
+            setDetalle(datos)
+        } catch (e) {
+            if (consulta === secuenciaDetalle.current) setError(e.message)
+            return
+        }
+
+        if (!datos?.provinciaId || !datos?.cantonId || !datos?.distritoId) {
+            setErrorGeografiaDetalle('No se pudo relacionar la provincia, el cantón y el distrito de este expediente.')
+            return
+        }
+
+        setCargandoGeografiaDetalle(true)
+        try {
+            const [listaCantones, listaDistritos] = await Promise.all([
+                api.cantones(datos.provinciaId),
+                api.distritos(datos.provinciaId, datos.cantonId)
+            ])
+            if (consulta !== secuenciaDetalle.current) return
+            if (!Array.isArray(listaCantones) || !Array.isArray(listaDistritos))
+                throw new Error('No se pudieron cargar los nombres de la dirección.')
+
+            const cantonValido = listaCantones.some(item => id(item.cantonId) === id(datos.cantonId)
+                && id(item.provinciaId) === id(datos.provinciaId))
+            const distritoValido = listaDistritos.some(item => id(item.distritoId) === id(datos.distritoId)
+                && id(item.cantonId) === id(datos.cantonId))
+            if (!cantonValido || !distritoValido) {
+                setErrorGeografiaDetalle('No se pudo relacionar la provincia, el cantón y el distrito de este expediente.')
+                return
+            }
+
+            setCantonesDetalle(listaCantones)
+            setDistritosDetalle(listaDistritos)
+        } catch (_) {
+            if (consulta === secuenciaDetalle.current)
+                setErrorGeografiaDetalle('No se pudieron cargar los nombres de cantón y distrito. Inténtalo de nuevo más tarde.')
+        } finally {
+            if (consulta === secuenciaDetalle.current) setCargandoGeografiaDetalle(false)
+        }
+    }
+
+    function cerrarDetalle() {
+        secuenciaDetalle.current++
+        setDetalle(null)
+        setCargandoGeografiaDetalle(false)
     }
 
     async function eliminar(expediente) {
@@ -192,8 +249,10 @@ export function Expedientes({ cliente }) {
     }
 
     const nombreProvincia = value => provincias.find(item => id(item.provinciaId) === id(value))?.nombre || value || '—'
-    const nombreCanton = value => cantones.find(item => id(item.cantonId) === id(value))?.nombre || value || '—'
-    const nombreDistrito = value => distritos.find(item => id(item.distritoId) === id(value))?.nombre || value || '—'
+    const nombreCantonDetalle = () => cantonesDetalle.find(item => id(item.cantonId) === id(detalle?.cantonId)
+        && id(item.provinciaId) === id(detalle?.provinciaId))?.nombre || 'No disponible'
+    const nombreDistritoDetalle = () => distritosDetalle.find(item => id(item.distritoId) === id(detalle?.distritoId)
+        && id(item.cantonId) === id(detalle?.cantonId))?.nombre || 'No disponible'
 
     return <div className="instituciones">
         {pendiente && <ConfirmarEliminacion titulo="Eliminar expediente" mensaje={`¿Confirma eliminar el expediente de ${pendiente.nombreCompleto}? Esta operación no se puede deshacer.`}
@@ -274,14 +333,17 @@ export function Expedientes({ cliente }) {
             </form>
         </Modal>}
 
-        {detalle && <Modal titulo="Detalle del expediente" onCerrar={() => setDetalle(null)}>
+        {detalle && <Modal titulo="Detalle del expediente" onCerrar={cerrarDetalle}>
             <dl className="expedientes-detalle">
                 <dt>Nombre completo</dt><dd>{detalle.nombreCompleto}</dd><dt>Correo</dt><dd>{detalle.email}</dd>
                 <dt>Tipo de identificación</dt><dd>{detalle.tipoIdentificacion}</dd><dt>Identificación</dt><dd>{detalle.identificacion}</dd>
                 <dt>Fecha de nacimiento</dt><dd>{detalle.fechaNacimiento}</dd><dt>Provincia</dt><dd>{nombreProvincia(detalle.provinciaId)}</dd>
-                <dt>Cantón</dt><dd>{nombreCanton(detalle.cantonId)}</dd><dt>Distrito</dt><dd>{nombreDistrito(detalle.distritoId)}</dd>
+                <dt>Cantón</dt><dd>{cargandoGeografiaDetalle ? 'Cargando…' : nombreCantonDetalle()}</dd>
+                <dt>Distrito</dt><dd>{cargandoGeografiaDetalle ? 'Cargando…' : nombreDistritoDetalle()}</dd>
                 <dt>Otras señas</dt><dd>{detalle.otrasSenas}</dd><dt>Teléfonos</dt><dd>{(detalle.telefonos || []).join(', ') || '—'}</dd>
-            </dl><button type="button" className="btn btn-soft" onClick={() => setDetalle(null)}>Cerrar</button>
+            </dl>
+            {errorGeografiaDetalle && <p className="aviso error" role="alert">{errorGeografiaDetalle}</p>}
+            <button type="button" className="btn btn-soft" onClick={cerrarDetalle}>Cerrar</button>
         </Modal>}
     </div>
 }

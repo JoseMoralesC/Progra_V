@@ -21,8 +21,40 @@ class MatriculaController extends ChangeNotifier {
   MatriculaPropia? resultado;
   OpcionMatricula? opcionResultado;
   bool resultadoVerificado = false;
-  bool postIncierto = false;
   String? mensajeResultado;
+  final Map<String, String> _bloqueos409 = {};
+  final Map<String, OpcionMatricula> _enviosInciertos = {};
+
+  String _clave(OpcionMatricula opcion) =>
+      '${opcion.cursoId}|${opcion.grupoId}|${opcion.periodoId}';
+
+  bool _esActiva(MatriculaPropia registro) =>
+      registro.estado.trim().toUpperCase() == 'ACTIVA';
+
+  bool get matriculaActivaSeleccionada {
+    final seleccion = grupo;
+    return seleccion != null && matriculas.any((registro) =>
+        registro.cursoId == seleccion.cursoId &&
+        registro.grupoId == seleccion.grupoId &&
+        registro.periodoId == seleccion.periodoId &&
+        _esActiva(registro));
+  }
+
+  String? get conflictoSeleccionado =>
+      grupo == null ? null : _bloqueos409[_clave(grupo!)];
+
+  OpcionMatricula? get opcionInciertaSeleccionada =>
+      grupo == null ? null : _enviosInciertos[_clave(grupo!)];
+
+  String _clasificarConflicto409(String mensaje) {
+    final texto = mensaje.toLowerCase().replaceAll(RegExp(r'[áàä]'), 'a')
+        .replaceAll(RegExp(r'[éèë]'), 'e').replaceAll(RegExp(r'[íìï]'), 'i')
+        .replaceAll(RegExp(r'[óòö]'), 'o').replaceAll(RegExp(r'[úùü]'), 'u');
+    if (RegExp(r'(duplicad|matriculas? activas?|matriculas? existentes?|ya existe|ya esta matriculad)')
+        .hasMatch(texto)) return 'duplicidad';
+    if (texto.contains('cupo') || texto.contains('capacidad')) return 'cupo';
+    return 'desconocido';
+  }
 
   void _actualizar(VoidCallback cambio) {
     cambio();
@@ -89,11 +121,48 @@ class MatriculaController extends ChangeNotifier {
   }
 
   Future<void> registrar(OpcionMatricula opcion) async {
+    if (enviando) return;
+    if (matriculas.any((registro) => registro.cursoId == opcion.cursoId &&
+        registro.grupoId == opcion.grupoId &&
+        registro.periodoId == opcion.periodoId && _esActiva(registro))) {
+      _actualizar(() => mensajeResultado =
+          'Ya tienes una matrícula activa para este curso, grupo y período. Selecciona otra combinación.');
+      return;
+    }
+    final bloqueo = _bloqueos409[_clave(opcion)];
+    if (bloqueo != null) {
+      _actualizar(() => mensajeResultado = bloqueo == 'duplicidad'
+          ? 'Ya existe una matrícula activa para esta combinación.'
+          : bloqueo == 'cupo'
+              ? 'El grupo alcanzó su cupo máximo. Selecciona otro grupo.'
+              : 'Esta combinación quedó bloqueada porque no se pudo identificar la causa del conflicto.');
+      return;
+    }
+    if (_enviosInciertos.containsKey(_clave(opcion))) {
+      _actualizar(() => mensajeResultado =
+          'Consulta tus matrículas para esta combinación antes de volver a enviarla.');
+      return;
+    }
     _actualizar(() {
       this.enviando = true;
       this.mensajeResultado = null;
     });
     try {
+      final consultaPreviaCorrecta = await cargarPropias();
+      if (!_activo) return;
+      if (!consultaPreviaCorrecta) {
+        _actualizar(() => this.mensajeResultado =
+            'No pudimos comprobar tus matrículas. No se envió la solicitud; actualiza la consulta e inténtalo de nuevo.');
+        return;
+      }
+      if (matriculas.any((registro) =>
+          registro.cursoId == opcion.cursoId &&
+          registro.grupoId == opcion.grupoId &&
+          registro.periodoId == opcion.periodoId && _esActiva(registro))) {
+        _actualizar(() => this.mensajeResultado =
+            'Ya tienes una matrícula activa para este curso, grupo y período. Selecciona otra combinación.');
+        return;
+      }
       final creada = await _repositorio.crear(
         cursoId: opcion.cursoId,
         grupoId: opcion.grupoId,
@@ -103,7 +172,6 @@ class MatriculaController extends ChangeNotifier {
         this.resultado = creada;
         this.opcionResultado = opcion;
         this.resultadoVerificado = false;
-        this.postIncierto = false;
         this.mensajeResultado =
             'El servidor confirmó la creación. Consultando el registro persistido…';
       });
@@ -114,7 +182,7 @@ class MatriculaController extends ChangeNotifier {
         this.resultado = null;
         this.opcionResultado = opcion;
         this.resultadoVerificado = false;
-        this.postIncierto = true;
+        _enviosInciertos[_clave(opcion)] = opcion;
         this.mensajeResultado =
             'No recibimos respuesta del servidor. Consultaremos tus matrículas antes de permitir otro envío.';
       });
@@ -122,9 +190,26 @@ class MatriculaController extends ChangeNotifier {
     } on ErrorSesion catch (error) {
       if (_activo) _actualizar(() => this.mensajeResultado = error.mensaje);
     } on MatriculaApiError catch (error) {
-      if (_activo) {
+      if (_activo && error.statusCode == 409) {
+        final tipo = _clasificarConflicto409(error.mensaje);
+        _bloqueos409[_clave(opcion)] = tipo;
+        _enviosInciertos.remove(_clave(opcion));
+        _actualizar(() => this.mensajeResultado = tipo == 'duplicidad'
+            ? 'El servidor informó una matrícula duplicada para esta combinación.'
+            : tipo == 'cupo'
+                ? 'El grupo alcanzó su cupo máximo.'
+                : 'El servidor informó un conflicto, pero no indicó su causa. Esta combinación quedó bloqueada.');
+        final consultada = await cargarPropias();
+        if (_activo && consultada && matriculas.any((registro) =>
+            registro.cursoId == opcion.cursoId &&
+            registro.grupoId == opcion.grupoId &&
+            registro.periodoId == opcion.periodoId && _esActiva(registro))) {
+          _bloqueos409[_clave(opcion)] = 'duplicidad';
+          _actualizar(() => this.mensajeResultado =
+              'Ya existe una matrícula activa para este curso, grupo y período.');
+        }
+      } else if (_activo) {
         _actualizar(() => this.mensajeResultado = error.mensaje);
-        if (error.statusCode == 409) await cargarPropias();
       }
     } catch (_) {
       if (_activo) {
@@ -172,23 +257,23 @@ class MatriculaController extends ChangeNotifier {
     for (final registro in matriculas) {
       if (registro.cursoId == opcion.cursoId &&
           registro.grupoId == opcion.grupoId &&
-          registro.periodoId == opcion.periodoId) {
+          registro.periodoId == opcion.periodoId && _esActiva(registro)) {
         encontrado = registro;
         break;
       }
     }
     if (encontrado != null) {
+      _enviosInciertos.remove(_clave(opcion));
       _actualizar(() {
         this.resultado = encontrado;
         this.resultadoVerificado = true;
-        this.postIncierto = false;
         this.mensajeResultado =
             'Encontramos una matrícula propia para esa selección. Revisa el detalle antes de realizar otra operación.';
       });
       return;
     }
+    _enviosInciertos.remove(_clave(opcion));
     _actualizar(() {
-      this.postIncierto = false;
       this.mensajeResultado =
           'La consulta no encontró una matrícula para esa selección. Ya puedes revisar y confirmar manualmente si deseas volver a intentarlo.';
     });
@@ -218,7 +303,6 @@ class MatriculaController extends ChangeNotifier {
       this.resultado = null;
       this.opcionResultado = null;
       this.resultadoVerificado = false;
-      this.postIncierto = false;
       this.mensajeResultado = null;
     });
   }
