@@ -21,6 +21,35 @@ const pasos = ['Estudiante', 'Curso', 'Grupo', 'Confirmación']
 const id = valor => String(valor ?? '')
 const listadoInicial = { filas: [], estado: 'idle', error: '', filtros: null }
 
+function normalizarBusqueda(valor) {
+    return String(valor ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim()
+}
+
+function clasificarConflicto409(error) {
+    const texto = normalizarBusqueda(error?.message || error?.mensaje || '')
+    if (/(duplicad|matriculas? activas?|matriculas? existentes?|ya existe|ya esta matriculad)/.test(texto)) return 'duplicidad'
+    if (texto.includes('cupo') || texto.includes('capacidad')) return 'cupo'
+    return 'desconocido'
+}
+
+function mensajeBloqueo409(tipo) {
+    if (tipo === 'duplicidad') return 'Este estudiante ya tiene una matrícula activa para el curso, grupo y período seleccionados.'
+    if (tipo === 'cupo') return 'El grupo alcanzó su capacidad máxima. Puedes elegir otro grupo.'
+    return 'No se pudo confirmar el motivo del conflicto. Esta combinación quedó bloqueada; elige otra.'
+}
+
+function claveSeleccion(seleccion) {
+    return [seleccion?.identificacion, seleccion?.cursoId, seleccion?.grupoId, seleccion?.periodoId].map(id).join('|')
+}
+
+function filaActivaDeSeleccion(filas, seleccion) {
+    return filas.some(fila => id(fila.identificacionEstudiante) === id(seleccion.identificacion)
+        && id(fila.cursoId) === id(seleccion.cursoId)
+        && id(fila.grupoId) === id(seleccion.grupoId)
+        && id(fila.periodoId) === id(seleccion.periodoId)
+        && String(fila.estado || '').trim().toLocaleUpperCase('es') === 'ACTIVA')
+}
+
 function fechaCorta(valor) {
     return valor ? String(valor).slice(0, 10) : '—'
 }
@@ -97,11 +126,14 @@ export function Matriculas({ cliente }) {
     const [error, setError] = useState('')
     const [guardando, setGuardando] = useState(false)
     const [resultado, setResultado] = useState(null)
-    const [confirmoVerificacion, setConfirmoVerificacion] = useState(false)
-    const [resultadoIncierto, setResultadoIncierto] = useState(false)
-    const [bloqueadaPorDuplicidad, setBloqueadaPorDuplicidad] = useState(false)
+    const [solicitudesInciertas, setSolicitudesInciertas] = useState({})
+    const [bloqueos409, setBloqueos409] = useState({})
     const [filtroCursoId, setFiltroCursoId] = useState('')
     const [filtroGrupoId, setFiltroGrupoId] = useState('')
+    const [pestana, setPestana] = useState('registrar')
+    const [busquedaListado, setBusquedaListado] = useState('')
+    const [busquedaCursoConsulta, setBusquedaCursoConsulta] = useState('')
+    const [selectorCursoAbierto, setSelectorCursoAbierto] = useState(false)
     const [listado, setListado] = useState(listadoInicial)
     const mounted = useRef(false)
     const envioEnCurso = useRef(false)
@@ -116,7 +148,7 @@ export function Matriculas({ cliente }) {
 
         try {
             const datos = await api[definicion.api]()
-            if (!Array.isArray(datos)) throw new Error(`El servicio devolvió una respuesta inválida para ${definicion.titulo.toLocaleLowerCase('es')}.`)
+            if (!Array.isArray(datos)) throw new Error(`No pudimos cargar ${definicion.titulo.toLocaleLowerCase('es')}. Inténtalo de nuevo.`)
             if (!mounted.current || secuencia !== secuencias.current[clave]) return
             setDatosCatalogos(actual => ({ ...actual, [clave]: { datos, estado: 'success', error: '' } }))
         } catch (fallo) {
@@ -133,12 +165,13 @@ export function Matriculas({ cliente }) {
 
     const consultarMatriculas = useCallback(async (cursoId, grupoId) => {
         if (!cursoId || !grupoId) return
+        setBusquedaListado('')
         const secuencia = ++secuenciaListado.current
         const filtros = { cursoId: String(cursoId), grupoId: String(grupoId) }
         setListado(actual => ({ ...actual, estado: 'loading', error: '', filtros }))
         try {
             const respuesta = await api.listar(cursoId, grupoId)
-            if (!Array.isArray(respuesta)) throw new Error('El servicio devolvió una respuesta inválida para matrículas.')
+            if (!Array.isArray(respuesta)) throw new Error('No pudimos mostrar las matrículas de esta selección.')
             if (!mounted.current || secuencia !== secuenciaListado.current) return
             setListado({ filas: respuesta, estado: 'success', error: '', filtros })
         } catch (fallo) {
@@ -151,11 +184,13 @@ export function Matriculas({ cliente }) {
         secuenciaListado.current += 1
         setListado(listadoInicial)
         setFiltroGrupoId('')
+        setBusquedaListado('')
     }, [filtroCursoId])
 
     useEffect(() => {
         secuenciaListado.current += 1
         setListado(listadoInicial)
+        setBusquedaListado('')
     }, [filtroGrupoId])
 
     const estudiantes = datosCatalogos.estudiantes.datos
@@ -177,8 +212,9 @@ export function Matriculas({ cliente }) {
     const estudiantesPorIdentificacion = new Map(estudiantes.map(item => [id(item.identificacion), item]))
     const cursosPorId = new Map(cursos.map(item => [id(item.cursoId), item]))
     const gruposParaFiltro = grupos.filter(item => !filtroCursoId || id(item.cursoId) === filtroCursoId)
+    const cursosConsultaFiltrados = cursos.filter(item => normalizarBusqueda(item.nombre).includes(normalizarBusqueda(busquedaCursoConsulta)))
     const listadoCoincideConFiltros = listado.filtros?.cursoId === filtroCursoId && listado.filtros?.grupoId === filtroGrupoId
-    const filasListado = listadoCoincideConFiltros ? listado.filas.map(item => {
+    const filasListadoCompletas = listadoCoincideConFiltros ? listado.filas.map(item => {
         const grupoRelacionado = gruposPorId.get(id(item.grupoId))
         const periodoRelacionado = periodosPorId.get(id(item.periodoId))
         return {
@@ -190,6 +226,12 @@ export function Matriculas({ cliente }) {
             periodo: periodoRelacionado ? `${periodoRelacionado.anio}/${periodoRelacionado.numeroPeriodo}` : item.periodoId
         }
     }) : []
+    const filasListado = filasListadoCompletas.filter(item => {
+        const texto = normalizarBusqueda(busquedaListado).replace(/^#\s*/, '')
+        if (!texto) return true
+        return id(item.id).includes(texto.replace(/^#/, ''))
+            || normalizarBusqueda(item.nombreEstudiante).includes(texto)
+    })
     const gruposElegibles = grupos.filter(item => {
         if (!curso || id(item.cursoId) !== id(curso.cursoId)) return false
         const periodo = periodosPorId.get(id(item.periodoId))
@@ -203,24 +245,37 @@ export function Matriculas({ cliente }) {
     }
 
     function elegirEstudiante(seleccionado) {
-        if (id(estudiante?.identificacion) !== id(seleccionado.identificacion)) {
+        if (id(estudiante?.identificacion) === id(seleccionado.identificacion)) {
+            setEstudiante(null)
             setCurso(null)
             setGrupo(null)
-            setBloqueadaPorDuplicidad(false)
+            setPaso(1)
+        } else {
+            setCurso(null)
+            setGrupo(null)
+            setEstudiante(seleccionado)
         }
-        setEstudiante(seleccionado)
+        setResultado(null)
         setError('')
-        setConfirmoVerificacion(false)
     }
 
     function elegirCurso(seleccionado) {
-        if (id(curso?.cursoId) !== id(seleccionado.cursoId)) {
+        if (id(curso?.cursoId) === id(seleccionado.cursoId)) {
+            setCurso(null)
             setGrupo(null)
-            setBloqueadaPorDuplicidad(false)
+            setPaso(2)
+        } else {
+            setCurso(seleccionado)
+            setGrupo(null)
         }
-        setCurso(seleccionado)
+        setResultado(null)
         setError('')
-        setConfirmoVerificacion(false)
+    }
+
+    function elegirGrupo(seleccionado) {
+        setGrupo(actual => id(actual?.grupoId) === id(seleccionado.grupoId) ? null : seleccionado)
+        setResultado(null)
+        setError('')
     }
 
     function avanzar() {
@@ -238,24 +293,21 @@ export function Matriculas({ cliente }) {
             }
         }
         if (paso === 3 && !validarGrupoSeleccionadoAhora()) {
-            setError('Selecciona un grupo del curso cuyo período esté activo según sus fechas y estado.')
+                setError('Selecciona un grupo de un período activo.')
             return
         }
-        setConfirmoVerificacion(false)
         setPaso(actual => Math.min(4, actual + 1))
     }
 
     function retroceder() {
         if (guardando) return
         setError('')
-        setConfirmoVerificacion(false)
         setPaso(actual => Math.max(1, actual - 1))
     }
 
     function cambiarPasoAnterior(destino) {
         if (guardando || destino >= paso) return
         setError('')
-        setConfirmoVerificacion(false)
         setPaso(destino)
     }
 
@@ -265,12 +317,37 @@ export function Matriculas({ cliente }) {
         if (!estudiante) { setPaso(1); setError('Selecciona un estudiante antes de confirmar.'); return }
         if (!curso) { setPaso(2); setError('Selecciona un curso antes de confirmar.'); return }
         if (!validarGrupoSeleccionadoAhora()) { setPaso(3); setError('El grupo seleccionado ya no corresponde a un período activo. Selecciona otro grupo.'); return }
+        if (matriculaDuplicadaActual || bloqueo409Actual) {
+            if (matriculaDuplicadaActual && bloqueo409Actual !== 'duplicidad') {
+                setBloqueos409(actual => ({ ...actual, [claveActual]: 'duplicidad' }))
+            }
+            setError(matriculaDuplicadaActual ? mensajeBloqueo409('duplicidad') : mensajeBloqueo409(bloqueo409Actual))
+            return
+        }
+        if (incertidumbreActual && (incertidumbreActual.estado !== 'sin-coincidencia' || !incertidumbreActual.reintentoConfirmado)) {
+            setError('Consulta el listado antes de intentarlo de nuevo. Solo podrás reintentar si no aparece una matrícula activa.')
+            return
+        }
 
         envioEnCurso.current = true
         setGuardando(true)
-        setConfirmoVerificacion(false)
-        setResultadoIncierto(false)
         try {
+            let matriculasPrevias
+            try {
+                matriculasPrevias = await api.listar(seleccionActual.cursoId, seleccionActual.grupoId)
+            } catch (fallo) {
+                setError('No pudimos comprobar si ya existe una matrícula para esta selección. No se envió la solicitud.')
+                return
+            }
+            if (!Array.isArray(matriculasPrevias)) {
+                setError('No pudimos comprobar las matrículas de este grupo. No se envió la solicitud.')
+                return
+            }
+            if (filaActivaDeSeleccion(matriculasPrevias, seleccionActual)) {
+                setBloqueos409(actual => ({ ...actual, [claveSeleccion(seleccionActual)]: 'duplicidad' }))
+                setError('Ya existe una matrícula activa para este estudiante, curso, grupo y período. Selecciona otra combinación.')
+                return
+            }
             const confirmacion = await api.registrar({
                 identificacionEstudiante: estudiante.identificacion,
                 cursoId: Number(curso.cursoId),
@@ -278,21 +355,45 @@ export function Matriculas({ cliente }) {
                 periodoId: Number(grupo.periodoId)
             })
             setResultado(confirmacion || {})
+            if (incertidumbreActual) {
+                setSolicitudesInciertas(actual => {
+                    const siguiente = { ...actual }
+                    delete siguiente[claveActual]
+                    return siguiente
+                })
+            }
             setError('')
             if (filtroCursoId === id(curso.cursoId) && filtroGrupoId === id(grupo.grupoId)) {
                 void consultarMatriculas(filtroCursoId, filtroGrupoId)
             }
         } catch (fallo) {
             if (fallo.status === 409) {
-                setBloqueadaPorDuplicidad(true)
-                setError(`No se registró la matrícula porque el servidor detectó una duplicidad. ${fallo.message}`)
+                const tipo = clasificarConflicto409(fallo)
+                const seleccion = { ...seleccionActual }
+                setBloqueos409(actual => ({ ...actual, [claveSeleccion(seleccion)]: tipo }))
+                setSolicitudesInciertas(actual => {
+                    const siguiente = { ...actual }
+                    delete siguiente[claveSeleccion(seleccion)]
+                    return siguiente
+                })
+                setError(mensajeBloqueo409(tipo))
+                try {
+                    const filas = await api.listar(seleccion.cursoId, seleccion.grupoId)
+                    if (Array.isArray(filas) && filaActivaDeSeleccion(filas, seleccion)) {
+                        setBloqueos409(actual => ({ ...actual, [claveSeleccion(seleccion)]: 'duplicidad' }))
+                    }
+                } catch (_) {
+                    // El 409 queda bloqueado por combinación; no se infiere otra causa si el listado falla.
+                }
             } else if (fallo.status === 0) {
-                setResultadoIncierto(true)
-                setError('No se pudo determinar si el servidor recibió la solicitud. Verifica el resultado antes de volver a enviarla; no se realizará un reintento automático.')
-            } else if (fallo.status === 401 || fallo.status === 403) {
-                setError(fallo.message)
+                setSolicitudesInciertas(actual => ({ ...actual, [claveSeleccion(seleccionActual)]: { ...seleccionActual, estado: 'pendiente', reintentoConfirmado: false } }))
+                setError('No sabemos si la matrícula se registró. Consulta el listado del grupo antes de intentarlo de nuevo.')
+            } else if (fallo.status === 401) {
+                setError('Tu sesión venció. Inicia sesión de nuevo para continuar.')
+            } else if (fallo.status === 403) {
+                setError('No tienes permiso para realizar esta operación.')
             } else if (fallo.status === 422) {
-                setError(`El servidor rechazó los datos de matrícula: ${fallo.message}`)
+                setError(`No se pudo registrar la matrícula con los datos seleccionados. ${fallo.message}`)
             } else {
                 setError(`No fue posible registrar la matrícula. ${fallo.message}`)
             }
@@ -309,16 +410,55 @@ export function Matriculas({ cliente }) {
         setCurso(null)
         setGrupo(null)
         setBusquedaEstudiante('')
-        setBusquedaCurso('')
         setError('')
         setResultado(null)
-        setConfirmoVerificacion(false)
-        setResultadoIncierto(false)
-        setBloqueadaPorDuplicidad(false)
     }
 
     const periodosPorGrupo = grupo ? periodosPorId.get(id(grupo.periodoId)) : null
     const cupoDisponible = grupo?.cupo !== null && grupo?.cupo !== undefined && grupo?.cupo !== '' && Number.isFinite(Number(grupo?.cupo))
+    const seleccionActual = estudiante && curso && grupo ? {
+        identificacion: estudiante.identificacion,
+        cursoId: curso.cursoId,
+        grupoId: grupo.grupoId,
+        periodoId: grupo.periodoId
+    } : null
+    const claveActual = seleccionActual ? claveSeleccion(seleccionActual) : ''
+    const bloqueo409Actual = bloqueos409[claveActual]
+    const matriculaDuplicadaActual = Boolean(seleccionActual && (
+        bloqueo409Actual === 'duplicidad' ||
+        (listadoCoincideConFiltros && filaActivaDeSeleccion(listado.filas, seleccionActual))
+    ))
+    const incertidumbreActual = claveActual ? solicitudesInciertas[claveActual] : null
+    const solicitudInciertaActual = Boolean(incertidumbreActual)
+
+    useEffect(() => {
+        if (!matriculaDuplicadaActual || !claveActual || bloqueo409Actual === 'duplicidad') return
+        setBloqueos409(actual => actual[claveActual] === 'duplicidad'
+            ? actual : { ...actual, [claveActual]: 'duplicidad' })
+    }, [bloqueo409Actual, claveActual, matriculaDuplicadaActual])
+
+    async function consultarResultadoIncierto() {
+        if (!incertidumbreActual || incertidumbreActual.estado === 'loading') return
+        const clave = claveActual
+        const solicitud = { ...incertidumbreActual }
+        setSolicitudesInciertas(actual => ({ ...actual, [clave]: { ...actual[clave], estado: 'loading', reintentoConfirmado: false } }))
+        setError('')
+        try {
+            const filas = await api.listar(solicitud.cursoId, solicitud.grupoId)
+            if (!Array.isArray(filas)) throw new Error('No pudimos mostrar las matrículas de esta selección.')
+            if (filaActivaDeSeleccion(filas, solicitud)) {
+                setSolicitudesInciertas(actual => ({ ...actual, [clave]: { ...actual[clave], estado: 'encontrada', reintentoConfirmado: false } }))
+                setBloqueos409(actual => ({ ...actual, [clave]: 'duplicidad' }))
+                setError('La matrícula activa ya aparece en el listado. No se repetirá el registro.')
+                return
+            }
+            setSolicitudesInciertas(actual => ({ ...actual, [clave]: { ...actual[clave], estado: 'sin-coincidencia', reintentoConfirmado: false } }))
+            setError('No aparece una matrícula activa para esta selección. La solicitud anterior aún podría estar en proceso; confirma el reintento solo si deseas continuar.')
+        } catch (fallo) {
+            setSolicitudesInciertas(actual => ({ ...actual, [clave]: { ...actual[clave], estado: 'error', reintentoConfirmado: false } }))
+            setError(`No se pudo verificar el resultado anterior. El reintento sigue bloqueado. ${fallo?.message || ''}`.trim())
+        }
+    }
 
     return <div className="matriculas-page">
         <div className="page-head">
@@ -329,6 +469,14 @@ export function Matriculas({ cliente }) {
             </div>
         </div>
 
+        <div className="matriculas-pestanas" role="tablist" aria-label="Secciones de matrículas">
+            <button type="button" role="tab" aria-selected={pestana === 'registrar'} className={pestana === 'registrar' ? 'activa' : ''}
+                onClick={() => setPestana('registrar')}>Registrar matrícula</button>
+            <button type="button" role="tab" aria-selected={pestana === 'consultar'} className={pestana === 'consultar' ? 'activa' : ''}
+                onClick={() => setPestana('consultar')}>Consultar matrículas</button>
+        </div>
+
+        {pestana === 'registrar' && <>
         <section className="panel matriculas-flujo" aria-label="Pasos de matrícula">
             <ol className="matriculas-pasos">
                 {pasos.map((nombre, indice) => {
@@ -351,16 +499,14 @@ export function Matriculas({ cliente }) {
         </section>
 
         {periodosInconsistentes.length > 0 && <p className="aviso error" role="status">
-            Se encontraron períodos cuyo estado declarado no coincide con sus fechas. Los grupos asociados no se ofrecen para matrícula.
+            Algunos períodos tienen fechas que no coinciden con su estado y no están disponibles para matrícula.
         </p>}
-        {(error || resultadoIncierto) && <p className="aviso error matriculas-error" role="alert">{resultadoIncierto
-            ? error || 'El resultado de la solicitud anterior sigue sin confirmarse. Verifica si se creó antes de volver a intentarlo.'
-            : error}</p>}
+        {error && <p className="aviso error matriculas-error" role="alert">{error}</p>}
 
         {resultado ? <section className="panel matriculas-resultado" role="status">
             <span className="matriculas-resultado-icono" aria-hidden="true">✓</span>
             <div><h2>Matrícula registrada</h2>
-                <p>El servidor confirmó la creación de la matrícula{resultado.id ? ` #${resultado.id}` : ''} para {estudiante?.nombreCompleto}.</p>
+                <p>La matrícula{resultado.id ? ` #${resultado.id}` : ''} se registró para {estudiante?.nombreCompleto}.</p>
                 <p>{curso?.nombre} · Grupo {grupo?.numeroGrupo} · Período {periodosPorGrupo?.anio} / {periodosPorGrupo?.numeroPeriodo}</p>
                 <button type="button" className="btn btn-primary" onClick={iniciarNuevaMatricula}>Iniciar otra matrícula</button>
             </div>
@@ -380,16 +526,17 @@ export function Matriculas({ cliente }) {
                             <ul className="matriculas-opciones" aria-label="Estudiantes encontrados">
                                 {estudiantesFiltrados.map(item => <li key={item.identificacion}>
                                     <button type="button" className={`matriculas-opcion ${id(estudiante?.identificacion) === id(item.identificacion) ? 'seleccionada' : ''}`}
-                                        aria-pressed={id(estudiante?.identificacion) === id(item.identificacion)} disabled={guardando}
+                                        aria-pressed={id(estudiante?.identificacion) === id(item.identificacion)} aria-label={`${id(estudiante?.identificacion) === id(item.identificacion) ? 'Quitar selección de' : 'Seleccionar'} ${item.nombreCompleto}`} disabled={guardando}
                                         onClick={() => elegirEstudiante(item)}>
-                                        <span><strong>{item.nombreCompleto}</strong><small>Identificación: {item.identificacion}</small></span>
+                                        <span><strong>{item.nombreCompleto}</strong><small>Identificación: {item.identificacion}</small>
+                                            {id(estudiante?.identificacion) === id(item.identificacion) && <small>Clic para quitar la selección</small>}</span>
                                         <span className="matriculas-opcion-marca" aria-hidden="true">{id(estudiante?.identificacion) === id(item.identificacion) ? '✓' : '+'}</span>
                                     </button>
                                 </li>)}
                             </ul>
                             {estudiantesFiltrados.length === 0 && <p className="empty" role="status">No hay estudiantes que coincidan con la búsqueda.</p>}
                         </>}
-                <div className="instituciones-acciones"><button type="button" className="btn btn-primary" disabled={guardando} onClick={avanzar}>Continuar al curso</button></div>
+                <div className="instituciones-acciones"><button type="button" className="btn btn-primary" disabled={guardando || !estudiante} onClick={avanzar}>Continuar al curso</button></div>
             </PasoActual>}
 
             {paso === 2 && <PasoActual>
@@ -407,9 +554,10 @@ export function Matriculas({ cliente }) {
                             <ul className="matriculas-opciones" aria-label="Cursos encontrados">
                                 {cursosFiltrados.map(item => <li key={item.cursoId}>
                                     <button type="button" className={`matriculas-opcion ${id(curso?.cursoId) === id(item.cursoId) ? 'seleccionada' : ''}`}
-                                        aria-pressed={id(curso?.cursoId) === id(item.cursoId)} disabled={guardando}
+                                        aria-pressed={id(curso?.cursoId) === id(item.cursoId)} aria-label={`${id(curso?.cursoId) === id(item.cursoId) ? 'Quitar selección de' : 'Seleccionar'} ${item.nombre}`} disabled={guardando}
                                         onClick={() => elegirCurso(item)}>
-                                        <span><strong>{item.nombre}</strong><small>Carrera {item.carreraId} · Nivel {item.nivel}</small></span>
+                                        <span><strong>{item.nombre}</strong><small>Carrera {item.carreraId} · Nivel {item.nivel}</small>
+                                            {id(curso?.cursoId) === id(item.cursoId) && <small>Clic para quitar la selección</small>}</span>
                                         <span className="matriculas-opcion-marca" aria-hidden="true">{id(curso?.cursoId) === id(item.cursoId) ? '✓' : '+'}</span>
                                     </button>
                                 </li>)}
@@ -417,7 +565,7 @@ export function Matriculas({ cliente }) {
                             {cursosFiltrados.length === 0 && <p className="empty" role="status">No hay cursos que coincidan con la búsqueda.</p>}
                         </>}
                 <div className="instituciones-acciones"><button type="button" className="btn btn-soft" disabled={guardando} onClick={retroceder}>Volver</button>
-                    <button type="button" className="btn btn-primary" disabled={guardando} onClick={avanzar}>Continuar a grupos</button></div>
+                    <button type="button" className="btn btn-primary" disabled={guardando || !curso} onClick={avanzar}>Continuar a grupos</button></div>
             </PasoActual>}
 
             {paso === 3 && <PasoActual>
@@ -429,77 +577,104 @@ export function Matriculas({ cliente }) {
                     ? <p role="status">Cargando grupos y períodos…</p>
                     : datosCatalogos.grupos.estado === 'error' || datosCatalogos.periodos.estado === 'error'
                         ? <p role="alert" className="aviso error">Se necesitan los catálogos de grupos y períodos para continuar. Revisa el estado de cada catálogo arriba.</p>
-                        : gruposElegibles.length === 0 ? <p role="status" className="empty">No hay grupos de este curso asociados a períodos activos según sus fechas y estado.</p> : <ul className="matriculas-opciones" aria-label="Grupos de períodos activos">
+                        : gruposElegibles.length === 0 ? <p role="status" className="empty">Este curso no tiene grupos disponibles en períodos activos.</p> : <ul className="matriculas-opciones" aria-label="Grupos de períodos activos">
                             {gruposElegibles.map(item => {
                                 const periodo = periodosPorId.get(id(item.periodoId))
                                 const seleccionado = id(grupo?.grupoId) === id(item.grupoId)
                                 const tieneCupo = item.cupo !== null && item.cupo !== undefined && item.cupo !== '' && Number.isFinite(Number(item.cupo))
                                 return <li key={item.grupoId}>
                                     <button type="button" className={`matriculas-opcion ${seleccionado ? 'seleccionada' : ''}`} aria-pressed={seleccionado} disabled={guardando}
-                                        onClick={() => {
-                                            if (id(grupo?.grupoId) !== id(item.grupoId)) setBloqueadaPorDuplicidad(false)
-                                            setGrupo(item)
-                                            setError('')
-                                            setConfirmoVerificacion(false)
-                                        }}>
+                                        aria-label={`${seleccionado ? 'Quitar selección del' : 'Seleccionar el'} grupo ${item.numeroGrupo}`}
+                                        onClick={() => elegirGrupo(item)}>
                                         <span><strong>Grupo {item.numeroGrupo}</strong>
+                                            {seleccionado && <small>Clic para quitar la selección</small>}
                                             <small>Período {periodo.anio} · {periodo.numeroPeriodo} · {fechaCorta(periodo.fechaInicio)} al {fechaCorta(periodo.fechaFin)}</small>
                                             <small>Estado del período: {periodo.estado}</small>
-                                            {tieneCupo && <small>Cupo informado: {item.cupo}</small>}
+                                            {tieneCupo && <small>Capacidad máxima: {item.cupo}</small>}
                                         </span><span className="matriculas-opcion-marca" aria-hidden="true">{seleccionado ? '✓' : '+'}</span>
                                     </button>
                                 </li>
                             })}
                         </ul>}
-                <p className="matriculas-nota">El cupo es la capacidad informada del grupo; no representa un cálculo de espacios disponibles.</p>
+                <p className="matriculas-nota">El cupo indica la capacidad máxima del grupo; no confirma espacios disponibles.</p>
                 <div className="instituciones-acciones"><button type="button" className="btn btn-soft" disabled={guardando} onClick={retroceder}>Volver</button>
-                    <button type="button" className="btn btn-primary" disabled={guardando} onClick={avanzar}>Revisar matrícula</button></div>
+                    <button type="button" className="btn btn-primary" disabled={guardando || !grupo} onClick={avanzar}>Revisar matrícula</button></div>
             </PasoActual>}
 
             {paso === 4 && <PasoActual>
                 <div className="matriculas-paso-encabezado"><div><span className="eyebrow">PASO 4 DE 4</span><h2>Confirmar matrícula</h2>
-                    <p className="subtitle">Revisa la información. El servidor volverá a validar período, relaciones y duplicidad.</p></div></div>
+                    <p className="subtitle">Revisa la información antes de confirmar.</p></div></div>
                 <dl className="matriculas-resumen">
                     <dt>Estudiante</dt><dd>{estudiante?.nombreCompleto}</dd>
                     <dt>Identificación</dt><dd>{estudiante?.identificacion}</dd>
                     <dt>Curso</dt><dd>{curso?.nombre}</dd>
                     <dt>Grupo</dt><dd>{grupo?.numeroGrupo}</dd>
                     <dt>Período</dt><dd>{periodosPorGrupo?.anio} · {periodosPorGrupo?.numeroPeriodo} · {periodosPorGrupo?.estado} ({fechaCorta(periodosPorGrupo?.fechaInicio)} al {fechaCorta(periodosPorGrupo?.fechaFin)})</dd>
-                    {cupoDisponible && <><dt>Cupo informado</dt><dd>{grupo.cupo}</dd></>}
+                    {cupoDisponible && <><dt>Capacidad máxima</dt><dd>{grupo.cupo}</dd></>}
                 </dl>
-                {resultadoIncierto && <label className="matriculas-verificacion">
-                    <input type="checkbox" checked={confirmoVerificacion} onChange={evento => setConfirmoVerificacion(evento.target.checked)} disabled={guardando} />
-                    <span>Verifiqué el resultado de la solicitud y confirmo que deseo volver a intentarlo.</span>
-                </label>}
+                {matriculaDuplicadaActual && <p className="aviso error" role="alert">{mensajeBloqueo409('duplicidad')} Elige otra combinación.</p>}
+                {solicitudInciertaActual && <div className="matriculas-verificacion" role="alert">
+                    <p>El resultado del envío anterior no está confirmado. Consulta las matrículas de este estudiante, curso y grupo antes de reintentar.</p>
+                    <button type="button" className="btn btn-soft" disabled={guardando || incertidumbreActual.estado === 'loading'} onClick={consultarResultadoIncierto}>
+                        {incertidumbreActual.estado === 'loading' ? 'Consultando…' : 'Consultar resultado anterior'}
+                    </button>
+                    {incertidumbreActual.estado === 'sin-coincidencia' && <>
+                        <p>La consulta terminó sin una matrícula activa coincidente. La solicitud anterior todavía podría estar procesándose.</p>
+                        <label><input type="checkbox" checked={Boolean(incertidumbreActual.reintentoConfirmado)} onChange={evento => setSolicitudesInciertas(actual => ({
+                            ...actual,
+                            [claveActual]: { ...actual[claveActual], reintentoConfirmado: evento.target.checked }
+                        }))} disabled={guardando} />
+                            Confirmo que deseo realizar un reintento manual pese a que el resultado anterior podría completarse después.</label>
+                    </>}
+                    {incertidumbreActual.estado === 'encontrada' && <p>La matrícula activa ya aparece en el listado. No se habilitará otro envío para esta combinación.</p>}
+                    {incertidumbreActual.estado === 'error' && <p>La consulta falló; el reintento permanece bloqueado.</p>}
+                </div>}
                 <div className="instituciones-acciones"><button type="button" className="btn btn-soft" disabled={guardando} onClick={retroceder}>Volver al grupo</button>
-                    <button type="button" className="btn btn-primary" disabled={guardando || bloqueadaPorDuplicidad || (resultadoIncierto && !confirmoVerificacion)} onClick={confirmarMatricula}>
-                        {guardando ? 'Registrando matrícula…' : confirmoVerificacion ? 'Reintentar registro' : 'Confirmar matrícula'}
+                    <button type="button" className="btn btn-primary" disabled={guardando || Boolean(bloqueo409Actual) || matriculaDuplicadaActual || (incertidumbreActual && (incertidumbreActual.estado !== 'sin-coincidencia' || !incertidumbreActual.reintentoConfirmado))} onClick={confirmarMatricula}>
+                        {guardando ? 'Registrando matrícula…' : solicitudInciertaActual ? 'Reintentar matrícula' : 'Confirmar matrícula'}
                     </button></div>
             </PasoActual>}
         </>}
+        </>}
 
-        <section className="panel matriculas-listado" aria-labelledby="matriculas-listado-titulo">
+        {pestana === 'consultar' && <section className="panel matriculas-listado" aria-labelledby="matriculas-listado-titulo">
             <div className="matriculas-listado-encabezado">
                 <div><p className="eyebrow">CONSULTA ADMINISTRATIVA</p><h2 id="matriculas-listado-titulo">Listado de matriculados</h2>
-                    <p className="subtitle">La consulta requiere un curso y un grupo. El servicio devuelve matrículas activas.</p></div>
+                    <p className="subtitle">Consulta las matrículas registradas por curso y grupo.</p></div>
                 <div className="instituciones-acciones">
                     <button type="button" className="btn btn-soft" disabled={!filtroCursoId || !filtroGrupoId || listado.estado === 'loading'}
                         onClick={() => consultarMatriculas(filtroCursoId, filtroGrupoId)}>
-                        {listado.estado === 'loading' ? 'Actualizando…' : 'Actualizar listado'}
+                        {listado.estado === 'loading' ? 'Consultando…' : listado.estado === 'success' ? 'Actualizar listado' : 'Consultar matrículas'}
                     </button>
-                    <button type="button" className="btn btn-primary" disabled={listado.estado !== 'success' || filasListado.length === 0}
-                        onClick={() => exportarCsv(filasListado, filtroCursoId, filtroGrupoId)}>Exportar CSV</button>
+                    <button type="button" className="btn btn-primary" disabled={listado.estado !== 'success' || filasListadoCompletas.length === 0}
+                        onClick={() => exportarCsv(filasListadoCompletas, filtroCursoId, filtroGrupoId)}>Exportar CSV</button>
                 </div>
             </div>
 
             <div className="matriculas-filtros">
-                <label className="field" htmlFor="matriculas-filtro-curso">Curso
-                    <select id="matriculas-filtro-curso" value={filtroCursoId} disabled={datosCatalogos.cursos.estado !== 'success'}
-                        onChange={evento => setFiltroCursoId(evento.target.value)}>
-                        <option value="">Seleccione un curso</option>
-                        {cursos.map(item => <option key={item.cursoId} value={id(item.cursoId)}>{item.nombre}</option>)}
-                    </select>
-                </label>
+                <div className="field">
+                    <label htmlFor="matriculas-filtro-curso">Curso</label>
+                    <div className="matriculas-curso-combobox">
+                        <input id="matriculas-filtro-curso" type="search" role="combobox" aria-autocomplete="list" aria-expanded={selectorCursoAbierto}
+                            aria-controls="matriculas-opciones-curso" value={busquedaCursoConsulta} placeholder="Escribe para buscar un curso"
+                            disabled={datosCatalogos.cursos.estado !== 'success'} onFocus={() => setSelectorCursoAbierto(true)}
+                            onChange={evento => {
+                                setBusquedaCursoConsulta(evento.target.value)
+                                setFiltroCursoId('')
+                                setSelectorCursoAbierto(true)
+                            }} />
+                        {selectorCursoAbierto && <ul id="matriculas-opciones-curso" className="matriculas-curso-opciones" role="listbox">
+                            {cursosConsultaFiltrados.map(item => <li key={item.cursoId} role="option" aria-selected={id(item.cursoId) === filtroCursoId}>
+                                <button type="button" onClick={() => {
+                                    setFiltroCursoId(id(item.cursoId))
+                                    setBusquedaCursoConsulta(item.nombre)
+                                    setSelectorCursoAbierto(false)
+                                }}>{item.nombre}</button>
+                            </li>)}
+                            {cursosConsultaFiltrados.length === 0 && <li className="empty">No hay cursos coincidentes.</li>}
+                        </ul>}
+                    </div>
+                </div>
                 <label className="field" htmlFor="matriculas-filtro-grupo">Grupo · período
                     <select id="matriculas-filtro-grupo" value={filtroGrupoId}
                         disabled={!filtroCursoId || datosCatalogos.grupos.estado !== 'success'}
@@ -515,19 +690,23 @@ export function Matriculas({ cliente }) {
                 </label>
             </div>
 
-            {!filtroCursoId || !filtroGrupoId ? <p className="empty" role="status">Selecciona un curso y un grupo para consultar sus matrículas activas.</p>
+            {!filtroCursoId || !filtroGrupoId ? <p className="empty" role="status">Selecciona un curso y un grupo antes de consultar.</p>
                 : listado.estado === 'loading' ? <p role="status">Consultando matrículas…</p>
                     : listado.estado === 'error' ? <div className="aviso error" role="alert"><p>No fue posible consultar las matrículas. {listado.error}</p>
                         <button type="button" className="btn btn-soft" onClick={() => consultarMatriculas(filtroCursoId, filtroGrupoId)}>Reintentar consulta</button></div>
-                        : listado.estado === 'success' && filasListado.length === 0 ? <p className="empty" role="status">No hay matrículas activas para este curso y grupo.</p>
+                        : listado.estado === 'success' && filasListadoCompletas.length === 0 ? <p className="empty" role="status">No hay matrículas activas para este curso y grupo.</p>
                             : listado.estado === 'success' && <>
-                                <p className="matriculas-listado-resumen" role="status">{filasListado.length} {filasListado.length === 1 ? 'matrícula activa' : 'matrículas activas'}.</p>
+                                <label className="field matriculas-busqueda-listado" htmlFor="matriculas-buscar-resultados">Buscar matrículas
+                                    <input id="matriculas-buscar-resultados" type="search" value={busquedaListado} onChange={evento => setBusquedaListado(evento.target.value)} placeholder="Número o nombre del estudiante" />
+                                </label>
+                                {filasListado.length === 0 ? <p className="empty" role="status">No se encontraron matrículas con ese criterio.</p> : <>
+                                <p className="matriculas-listado-resumen" role="status">{filasListado.length} de {filasListadoCompletas.length} matrículas activas.</p>
                                 <div className="matriculas-listado-filas" aria-label="Matrículas activas consultadas">
                                     {filasListado.map(item => {
                                         const grupoRelacionado = gruposPorId.get(id(item.grupoId))
                                         const periodoRelacionado = periodosPorId.get(id(item.periodoId))
                                         return <article className="matriculas-fila" key={item.id}>
-                                            <h3>{item.nombreEstudiante}</h3>
+                                            <div className="matriculas-fila-titulo"><h3>{item.nombreEstudiante}</h3><span>Matrícula #{item.id}</span></div>
                                             <dl>
                                                 <dt>Identificación</dt><dd>{item.identificacionEstudiante}</dd>
                                                 <dt>Curso</dt><dd>{item.nombreCurso}</dd>
@@ -540,8 +719,8 @@ export function Matriculas({ cliente }) {
                                         </article>
                                     })}
                                 </div>
+                                </>}
                             </>}
-            <p className="matriculas-nota">El listado corresponde a las matrículas activas que devuelve el endpoint. El grupo no expone un estado propio; se muestra el estado del período cuando está disponible. El cupo es capacidad máxima, no disponibilidad calculada.</p>
-        </section>
+        </section>}
     </div>
 }

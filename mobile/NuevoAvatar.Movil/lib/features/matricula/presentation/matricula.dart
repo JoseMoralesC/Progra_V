@@ -63,7 +63,11 @@ class _MatriculaPageState extends State<MatriculaPage> {
 
   Future<void> _confirmarMatricula() async {
     final opcion = _controlador.grupo;
-    if (_controlador.enviando || _controlador.resultado != null || _controlador.postIncierto || opcion == null) {
+    if (_controlador.enviando || _controlador.cargandoPropias || _controlador.resultado != null || _controlador.opcionInciertaSeleccionada != null || opcion == null) {
+      return;
+    }
+    if (_controlador.matriculaActivaSeleccionada || _controlador.conflictoSeleccionado != null) {
+      setState(() {});
       return;
     }
     final continuar = await confirmarAccion(
@@ -227,6 +231,23 @@ class _MatriculaPageState extends State<MatriculaPage> {
                       const SizedBox(height: 8),
                       _ResumenGrupo(opcion: _controlador.grupo!, fecha: _fecha),
                     ],
+                    if (_controlador.grupo != null && _controlador.matriculaActivaSeleccionada) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        'Ya tienes una matrícula activa para este curso, grupo y período. Selecciona otra combinación.',
+                        style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      ),
+                    ] else if (_controlador.conflictoSeleccionado != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        _controlador.conflictoSeleccionado == 'duplicidad'
+                            ? 'Ya existe una matrícula activa para esta combinación.'
+                            : _controlador.conflictoSeleccionado == 'cupo'
+                                ? 'El grupo alcanzó su cupo máximo. Selecciona otro grupo.'
+                                : 'Esta combinación quedó bloqueada porque no se pudo identificar la causa del conflicto.',
+                        style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      ),
+                    ],
                     if (_controlador.mensajeResultado != null) ...[
                       const SizedBox(height: 12),
                       Semantics(
@@ -241,12 +262,12 @@ class _MatriculaPageState extends State<MatriculaPage> {
                         ),
                       ),
                     ],
-                    if (_controlador.postIncierto) ...[
+                    if (_controlador.opcionInciertaSeleccionada != null) ...[
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: _controlador.cargandoPropias
                             ? null
-                            : () => _controlador.resolverEnvioIncierto(_controlador.opcionResultado!),
+                            : () => _controlador.resolverEnvioIncierto(_controlador.opcionInciertaSeleccionada!),
                         icon: const Icon(Icons.refresh_rounded),
                         label: const Text('Consultar mis matrículas'),
                       ),
@@ -288,8 +309,11 @@ class _MatriculaPageState extends State<MatriculaPage> {
                         child: FilledButton.icon(
                           onPressed: _controlador.grupo == null ||
                                   _controlador.enviando ||
-                                  _controlador.postIncierto ||
-                                  _controlador.errorOpciones != null
+                                  _controlador.cargandoPropias ||
+                                  _controlador.opcionInciertaSeleccionada != null ||
+                                  _controlador.errorOpciones != null ||
+                                  _controlador.matriculaActivaSeleccionada ||
+                                  _controlador.conflictoSeleccionado != null
                               ? null
                               : _confirmarMatricula,
                           icon: _controlador.enviando
