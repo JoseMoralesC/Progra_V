@@ -8,7 +8,7 @@ import urllib.request
 from playwright.sync_api import sync_playwright, expect
 
 raiz = Path(__file__).resolve().parent.parent
-front = raiz / 'NuevoAvatar.Estudiante.React'
+front = raiz / 'web' / 'NuevoAvatar.Estudiante.React'
 servidor = subprocess.Popen(
     ['node', str(front / 'node_modules/vite/bin/vite.js'), '--host', '127.0.0.1', '--port', '4186', '--strictPort'],
     cwd=front, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,

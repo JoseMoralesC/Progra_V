@@ -1,27 +1,26 @@
-﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Autenticacion", "NuevoAvatar.Autenticacion\NuevoAvatar.Autenticacion.csproj", "{4F5B4F00-A767-497A-88F5-69A87044FF07}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Autenticacion", "microservicios\NuevoAvatar.Autenticacion\NuevoAvatar.Autenticacion.csproj", "{4F5B4F00-A767-497A-88F5-69A87044FF07}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Bitacora", "NuevoAvatar.Bitacora\NuevoAvatar.Bitacora.csproj", "{44F0600D-7607-42BB-AB88-374FB9F1D6BC}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Bitacora", "microservicios\NuevoAvatar.Bitacora\NuevoAvatar.Bitacora.csproj", "{44F0600D-7607-42BB-AB88-374FB9F1D6BC}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Curso", "NuevoAvatar.Curso\NuevoAvatar.Curso.csproj", "{646A02FA-ED73-433D-9217-A55DE2665FDC}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Curso", "microservicios\NuevoAvatar.Curso\NuevoAvatar.Curso.csproj", "{646A02FA-ED73-433D-9217-A55DE2665FDC}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Direccion.Nuevo", "NuevoAvatar.Direccion\NuevoAvatar.Direccion.Nuevo.csproj", "{8B863407-2744-4E8A-A6C5-23F3CA26E335}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Direccion.Nuevo", "microservicios\NuevoAvatar.Direccion\NuevoAvatar.Direccion.Nuevo.csproj", "{8B863407-2744-4E8A-A6C5-23F3CA26E335}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Grupo.Nuevo", "NuevoAvatar.Grupo\NuevoAvatar.Grupo.Nuevo.csproj", "{047C5689-C908-4231-8FB5-CC19CC8F8728}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Grupo.Nuevo", "microservicios\NuevoAvatar.Grupo\NuevoAvatar.Grupo.Nuevo.csproj", "{047C5689-C908-4231-8FB5-CC19CC8F8728}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Integracion", "NuevoAvatar.Integracion\NuevoAvatar.Integracion.csproj", "{6741E485-6599-4879-8CC2-6000B88BF97E}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Modulo", "NuevoAvatar.Modulo\NuevoAvatar.Modulo.csproj", "{6FCE1158-F246-4CA3-A5A1-A5FCD70F6F4B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Modulo", "microservicios\NuevoAvatar.Modulo\NuevoAvatar.Modulo.csproj", "{6FCE1158-F246-4CA3-A5A1-A5FCD70F6F4B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Parametro", "NuevoAvatar.Parametro\NuevoAvatar.Parametro.csproj", "{85007627-5BA3-4BA9-AC03-4939DE29051C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Parametro", "microservicios\NuevoAvatar.Parametro\NuevoAvatar.Parametro.csproj", "{85007627-5BA3-4BA9-AC03-4939DE29051C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Periodo.Nuevo", "NuevoAvatar.Periodo\NuevoAvatar.Periodo.Nuevo.csproj", "{84A8FD22-38BA-4DB9-8A47-78B0B6780E43}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Periodo.Nuevo", "microservicios\NuevoAvatar.Periodo\NuevoAvatar.Periodo.Nuevo.csproj", "{84A8FD22-38BA-4DB9-8A47-78B0B6780E43}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Rol", "NuevoAvatar.Rol\NuevoAvatar.Rol.csproj", "{91A4E0EF-5EFA-4DB9-B309-7984223D0A1B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Rol", "microservicios\NuevoAvatar.Rol\NuevoAvatar.Rol.csproj", "{91A4E0EF-5EFA-4DB9-B309-7984223D0A1B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NuevoAvatar.Seguridad.Abstract", "NuevoAvatar.Seguridad.Abstract\NuevoAvatar.Seguridad.Abstract.csproj", "{AD2A042B-2B8C-437F-B26D-062173E8383F}"
 EndProject
@@ -37,9 +36,6 @@ Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
-	EndGlobalSection
-	GlobalSection(SolutionProperties) = preSolution
-		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{4F5B4F00-A767-497A-88F5-69A87044FF07}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
@@ -102,5 +98,8 @@ Global
 		{F1C60B76-BE4A-493D-B0BE-DD6B26A5E3C4}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F1C60B76-BE4A-493D-B0BE-DD6B26A5E3C4}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F1C60B76-BE4A-493D-B0BE-DD6B26A5E3C4}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 EndGlobal

@@ -12,7 +12,7 @@ public static class ClasificacionBitacora
         ["institucion"] = "ADM8", ["carrera"] = "ADM9", ["curso"] = "ADM10", ["profesor"] = "ADM11",
         ["periodo"] = "ADM12", ["grupo"] = "ADM13", ["prematricula"] = "ADM14", ["matricula"] = "ADM15",
         ["expediente"] = "ADM16", ["nota"] = "ADM17", ["desglose"] = "ADM17", ["factura"] = "ADM20",
-        ["pago"] = "ADM21", ["notificacion"] = "ADM22"
+        ["pago"] = "ADM21", ["notificacion"] = "ADM22", ["bitacora"] = "ADM23"
     };
 
     public static string? Modulo(string descripcion)
@@ -24,15 +24,15 @@ public static class ClasificacionBitacora
             "/usuarios" => "ADM4", "/instituciones" => "ADM8", "/carreras" => "ADM9",
             "/cursos" => "ADM10", "/profesores" => "ADM11", "/periodos" => "ADM12",
             "/expedientes" or "/estudiante/expediente" => "ADM16", "/notificaciones" => "ADM22",
-            "/notas" => "ADM17", "/estudiante/prematricula" => "ADM14",
+            "/grupos" => "ADM13", "/bitacoras" => "ADM23", "/notas" => "ADM17", "/estudiante/prematricula" => "ADM14",
             "/perfil" or "/estudiante/perfil" => "ADM4", "/estudiante" or "/inicio" => "ADM3", _ => null
         };
         if (texto == "el usuario consulta permisos") return "ADM7";
         if (EsSesion(texto)) return "SESION";
         if (texto.StartsWith("actualizacion del perfil propio") || texto.StartsWith("cambio de contrasena del perfil propio")) return "ADM4";
         if (texto == "el usuario consulta el dashboard") return "ADM3";
-        if (texto == "el usuario consulta historial academico") return "ADM18";
-        if (texto == "el usuario consulta listado de estudiantes") return "ADM19";
+        if (texto == "el usuario consulta historial academico" || texto.StartsWith("adm18: solicitud de exportacion ")) return "ADM18";
+        if (texto == "el usuario consulta listado de estudiantes" || texto.StartsWith("adm19: solicitud de exportacion ")) return "ADM19";
         if (Regex.IsMatch(texto, @"^el usuario consulta periodo [1-9][0-9]*\z")) return "ADM12";
         if (texto == "consulta de todos los grupos." ||
             Regex.IsMatch(texto, @"^consulta del grupo [1-9][0-9]*\.\z")) return "ADM13";
@@ -127,7 +127,7 @@ public static class ClasificacionBitacora
             "ADM18" => ("Historial académico", "Historial académico", false),
             "ADM19" => ("Listado de estudiantes", "Listado de estudiantes", false),
             "ADM20" => ("Factura", "Facturas", true), "ADM21" => ("Pago", "Pagos", false),
-            "ADM22" => ("Notificación", "Notificaciones", true), _ => ("Información", "Información", true)
+            "ADM22" => ("Notificación", "Notificaciones", true), "ADM23" => ("Bitácora", "Bitácoras", true), _ => ("Información", "Información", true)
         };
         if (resultado == "Fallido") return accion switch {
             "Consulta" => $"Consulta de {plural.ToLowerInvariant()} fallida",

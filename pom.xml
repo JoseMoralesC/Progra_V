@@ -6,13 +6,17 @@
     <artifactId>nuevo-avatar-java</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>pom</packaging>
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+    </properties>
     <modules>
         <module>integracion</module>
-        <module>NuevoAvatar.Usuario</module><module>NuevoAvatar.Institucion</module>
-        <module>NuevoAvatar.Profesor</module><module>NuevoAvatar.Carrera</module>
-        <module>NuevoAvatar.Expediente</module><module>NuevoAvatar.Prematricula</module>
-        <module>NuevoAvatar.HistorialAcademico</module><module>NuevoAvatar.ListadoEstudiantes</module>
-        <module>NuevoAvatar.Matricula</module><module>NuevoAvatar.Notas</module>
-        <module>NuevoAvatar.Factura</module><module>NuevoAvatar.Pago</module><module>NuevoAvatar.Notificacion</module>
+        <module>microservicios/NuevoAvatar.Usuario</module><module>microservicios/NuevoAvatar.Institucion</module>
+        <module>microservicios/NuevoAvatar.Profesor</module><module>microservicios/NuevoAvatar.Carrera</module>
+        <module>microservicios/NuevoAvatar.Expediente</module><module>microservicios/NuevoAvatar.Prematricula</module>
+        <module>microservicios/NuevoAvatar.HistorialAcademico</module><module>microservicios/NuevoAvatar.ListadoEstudiantes</module>
+        <module>microservicios/NuevoAvatar.Matricula</module><module>microservicios/NuevoAvatar.Notas</module>
+        <module>microservicios/NuevoAvatar.Factura</module><module>microservicios/NuevoAvatar.Pago</module><module>microservicios/NuevoAvatar.Notificacion</module>
     </modules>
 </project>

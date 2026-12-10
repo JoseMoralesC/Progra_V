@@ -4,7 +4,7 @@ import { ClienteSesion } from './sesion.js';
 import { Login } from './Login.jsx';
 import { Notas } from './Notas.jsx';
 // Se reutiliza el CSS de la plantilla creada por Alejandro, sin modificar su fuente.
-import '../../../Usuario.ConsumoWeb/NuevoAvatar.Web/wwwroot/css/site.css';
+import '../../Usuario.ConsumoWeb/NuevoAvatar.Web/wwwroot/css/site.css';
 import './modulos.css';
 
 function App() {

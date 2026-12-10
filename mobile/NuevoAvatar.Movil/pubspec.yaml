@@ -1,0 +1,24 @@
+name: nuevo_avatar_movil
+description: Aplicación móvil de Nuevo Avatar.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.8.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  http: ^1.6.0
+  nuevo_avatar_mis_cursos:
+    path: ../mis_cursos
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/nuevo-avatar-logo.png

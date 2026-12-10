@@ -18,7 +18,7 @@ try {
     $targets = @()
     foreach ($entry in $entries) {
         $origin = Obtener-OrigenServicio $entry.name
-        $directory = if ($entry.kind -eq 'node') { Join-Path $serviceRoot 'NuevoAvatar.Estudiante.React' } else { Join-Path $serviceRoot ('NuevoAvatar.' + $entry.name) }
+        $directory = if ($entry.kind -eq 'node') { Join-Path $serviceRoot 'web/NuevoAvatar.Estudiante.React' } elseif ($entry.name -eq 'Gateway') { Join-Path $serviceRoot 'NuevoAvatar.Gateway' } else { Join-Path $serviceRoot ('microservicios/NuevoAvatar.' + $entry.name) }
         if (!(Test-Path -LiteralPath $directory)) { throw "Falta el directorio de $($entry.name)." }
         $project = $null; $artifact = $null
         if ($entry.kind -eq 'dotnet') {
@@ -106,8 +106,8 @@ try {
 
     if (!$SinCompilar) {
         if ($pendingJava.Count) {
-            $modules = ($pendingJava | ForEach-Object { 'NuevoAvatar.' + $_.name }) -join ','
-            & (Join-Path $serviceRoot 'NuevoAvatar.Usuario\mvnw.cmd') -q -f (Join-Path $serviceRoot 'pom.xml') -pl $modules -am package
+            $modules = ($pendingJava | ForEach-Object { 'microservicios/NuevoAvatar.' + $_.name }) -join ','
+            & (Join-Path $serviceRoot 'microservicios/NuevoAvatar.Usuario\mvnw.cmd') -q -f (Join-Path $serviceRoot 'pom.xml') -pl $modules -am package
             if ($LASTEXITCODE -ne 0) { throw 'Fallo la compilacion Java. No se iniciaron procesos nuevos.' }
         }
         foreach ($target in @($pending | Where-Object kind -eq 'dotnet')) {

@@ -8,7 +8,7 @@ import { Carreras } from './Carreras.jsx';
 import { Cursos } from './Cursos.jsx';
 import { Periodos } from './Periodos.jsx';
 import { Notificaciones } from './Notificaciones.jsx';
-import '../../../Usuario.ConsumoWeb/NuevoAvatar.Web/wwwroot/css/site.css';
+import '../../Usuario.ConsumoWeb/NuevoAvatar.Web/wwwroot/css/site.css';
 import './ramses.css';
 function App() {
   const [sesion, setSesion] = useState(null), [cargando, setCargando] = useState(true), [error, setError] = useState('');

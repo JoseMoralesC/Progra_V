@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal } from './Modal.jsx';
-import { RowActionsMenu } from '../../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
+import { RowActionsMenu } from '../../NuevoAvatar.Estudiante.React/src/components/RowActionsMenu.jsx';
 import { MAX_PAGINA, profesoresApi, validarProfesor } from './profesores-api.js';
 const vacio = { tipoIdentificacion: 'Cédula', identificacion: '', email: '', nombreCompleto: '', fechaNacimiento: '', telefonos: [''] };
 export function Profesores({ cliente }) {
@@ -20,7 +20,11 @@ export function Profesores({ cliente }) {
   async function guardar() {
     const err = validarProfesor(form, dominioProfesor); if (err) return setError(err);
     try {
-      modal === 'crear' ? await api.crear(form) : await api.modificar(form);
+      if (modal === 'crear') {
+        await api.crear(form);
+      } else {
+        await api.modificar(form);
+      }
       setMensaje(modal === 'crear' ? 'Profesor creado correctamente.' : 'Profesor actualizado correctamente.');
       setModal(null); filtroUsado.current = false; setTexto(form.identificacion.trim());
       setData(await api.buscar({ texto: form.identificacion.trim(), page: 0, size, sort, direction, carga: true })); setEstado('');

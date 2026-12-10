@@ -34,6 +34,9 @@ public sealed record AccesoGateway(string[] Roles, string? Modulo = null, bool C
         if (HttpMethods.IsGet(request.Method))
         {
             if (EsIndicadorFacturas(context)) return Tiene("ADM3");
+            if (Tiene("ADM13") && (request.Path.Value is "/gateway/admin/carga/cursos" or "/gateway/admin/carga/profesores" or "/gateway/admin/carga/periodos")) return true;
+            if (Modulo == "ADM6" && request.Path == "/gateway/admin/configuracion/paginacion")
+                return Tiene("ADM14") || Tiene("ADM20") || Tiene("ADM21");
             if (Modulo == "ADM5" && request.Path == "/gateway/admin/rol") return Tiene("ADM4") || Tiene("ADM7");
             if (Modulo == "ADM7" && request.Path == "/gateway/admin/modulo") return Tiene("ADM5");
             if (Modulo == "ADM8" && request.Path == "/gateway/admin/institucion") return Tiene("ADM9");
