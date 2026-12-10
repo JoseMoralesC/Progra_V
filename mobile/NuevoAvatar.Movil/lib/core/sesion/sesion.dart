@@ -11,14 +11,16 @@ export 'modelos_sesion.dart';
 const dominioEstudiante =
     String.fromEnvironment('DOMINIO_ESTUDIANTE', defaultValue: 'cuc.cr');
 const _gateway =
-    String.fromEnvironment('GATEWAY_URL', defaultValue: 'http://10.0.2.2:5080');
+    String.fromEnvironment('GATEWAY_URL',
+        defaultValue: kDebugMode ? 'http://10.0.2.2:5080' : '');
 
 class Sesion extends ChangeNotifier {
-  Sesion() : _cliente = http.Client();
+  Sesion({http.Client? cliente}) : _cliente = cliente ?? http.Client();
 
   final http.Client _cliente;
   final _almacen = const FlutterSecureStorage();
   static const _clave = 'sesion_estudiante';
+  static const _claveCredenciales = 'credenciales_estudiante';
   Tokens? _tokens;
   bool _recordar = false;
   bool cargando = true;
@@ -31,7 +33,24 @@ class Sesion extends ChangeNotifier {
 
   bool get activa => _tokens != null && nombre != null;
 
+  Future<({String correo, String contrasena})?> credencialesGuardadas() async {
+    final guardadas = await _almacen.read(key: _claveCredenciales);
+    if (guardadas == null) return null;
+    final datos = jsonDecode(guardadas);
+    if (datos is! Map<String, dynamic> ||
+        datos['correo'] is! String || datos['contrasena'] is! String) {
+      throw const FormatException('Credenciales guardadas inválidas.');
+    }
+    return (correo: datos['correo'] as String, contrasena: datos['contrasena'] as String);
+  }
+
+  Future<void> borrarCredencialesGuardadas() =>
+      _almacen.delete(key: _claveCredenciales);
+
   Uri _uri(String ruta) {
+    if (_gateway.isEmpty) {
+      throw const ErrorSesion('No se configuró la dirección del servicio.');
+    }
     final base = Uri.tryParse(_gateway);
     if (base == null ||
         !base.hasAuthority ||
@@ -103,6 +122,18 @@ class Sesion extends ChangeNotifier {
     final identidad = await _identidad(tokens);
     if (version != _version)
       throw const ErrorSesion('La sesión cambió. Inténtalo nuevamente.');
+    try {
+      if (recordar) {
+        await _almacen.write(
+          key: _claveCredenciales,
+          value: jsonEncode({'correo': usuario, 'contrasena': contrasena}),
+        );
+      } else {
+        await borrarCredencialesGuardadas();
+      }
+    } catch (_) {
+      throw const ErrorSesion('No se pudieron actualizar las credenciales guardadas.');
+    }
     _recordar = recordar;
     if (recordar) await _guardar(tokens, version);
     if (version != _version) return;

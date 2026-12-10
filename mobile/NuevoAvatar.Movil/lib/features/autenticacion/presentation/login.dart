@@ -15,8 +15,47 @@ class _LoginState extends State<Login> {
   final _contrasena = TextEditingController();
   bool _recordar = false;
   bool _ocupado = false;
+  bool _cargandoCredenciales = true;
   bool _ocultar = true;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarCredenciales();
+  }
+
+  Future<void> _cargarCredenciales() async {
+    try {
+      final credenciales = await widget.sesion.credencialesGuardadas();
+      if (!mounted) return;
+      if (credenciales != null) {
+        _correo.text = credenciales.correo;
+        _contrasena.text = credenciales.contrasena;
+        _recordar = true;
+      }
+    } catch (_) {
+      if (mounted) _error = 'No se pudieron leer las credenciales guardadas.';
+    } finally {
+      if (mounted) setState(() => _cargandoCredenciales = false);
+    }
+  }
+
+  Future<void> _cambiarRecordar(bool valor) async {
+    if (valor) {
+      setState(() => _recordar = true);
+      return;
+    }
+    setState(() => _ocupado = true);
+    try {
+      await widget.sesion.borrarCredencialesGuardadas();
+      if (mounted) setState(() { _recordar = false; _error = null; });
+    } catch (_) {
+      if (mounted) setState(() => _error = 'No se pudieron borrar las credenciales guardadas.');
+    } finally {
+      if (mounted) setState(() => _ocupado = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -26,14 +65,14 @@ class _LoginState extends State<Login> {
   }
 
   Future<void> _ingresar() async {
-    if (_ocupado) return;
+    if (_ocupado || _cargandoCredenciales) return;
     setState(() {
       _ocupado = true;
       _error = null;
     });
     try {
       await widget.sesion.iniciar(_correo.text, _contrasena.text, _recordar);
-      _contrasena.clear();
+      if (mounted) _contrasena.clear();
     } on ErrorSesion catch (error) {
       if (mounted) setState(() => _error = error.mensaje);
     } catch (_) {
@@ -70,7 +109,7 @@ class _LoginState extends State<Login> {
                     const SizedBox(height: 24),
                     TextField(
                         controller: _correo,
-                        enabled: !_ocupado,
+                        enabled: !_ocupado && !_cargandoCredenciales,
                         keyboardType: TextInputType.emailAddress,
                         autofillHints: const [AutofillHints.username],
                         decoration: const InputDecoration(
@@ -79,7 +118,7 @@ class _LoginState extends State<Login> {
                     const SizedBox(height: 16),
                     TextField(
                         controller: _contrasena,
-                        enabled: !_ocupado,
+                        enabled: !_ocupado && !_cargandoCredenciales,
                         obscureText: _ocultar,
                         autofillHints: const [AutofillHints.password],
                         onSubmitted: (_) => _ingresar(),
@@ -97,12 +136,12 @@ class _LoginState extends State<Login> {
                                     : Icons.visibility_off_outlined)))),
                     CheckboxListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Recordarme'),
+                        title: const Text('Recordar correo y contraseña'),
+                        subtitle: const Text('Se guardarán de forma segura en este dispositivo.'),
                         value: _recordar,
-                        onChanged: _ocupado
+                        onChanged: _ocupado || _cargandoCredenciales
                             ? null
-                            : (valor) =>
-                                setState(() => _recordar = valor ?? false)),
+                            : (valor) => _cambiarRecordar(valor ?? false)),
                     if (_error != null || widget.sesion.aviso != null)
                       Padding(
                           padding: const EdgeInsets.only(bottom: 12),
@@ -110,7 +149,7 @@ class _LoginState extends State<Login> {
                               style: TextStyle(
                                   color: Theme.of(context).colorScheme.error))),
                     FilledButton(
-                        onPressed: _ocupado ? null : _ingresar,
+                        onPressed: _ocupado || _cargandoCredenciales ? null : _ingresar,
                         child: Text(_ocupado ? 'Ingresando…' : 'Ingresar')),
                   ]),
             ),
